@@ -4,8 +4,11 @@ import re
 import subprocess
 from pathlib import Path
 
+from . import run_state
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 READABLE_ROOTS = {"docs", "change_requests", "campusflow", "tests", "runs"}
+REVIEW_READABLE_ROOTS = READABLE_ROOTS - {"runs"}  # reviewers never read the Coder's evidence
 CODER_WRITE_ROOTS = {"campusflow", "tests"}
 TESTER_WRITE_ROOTS = {"tests"}
 WRITE_SUFFIXES = {".py"}  # a CR that needs fixtures widens this list explicitly, never silently
@@ -13,6 +16,7 @@ MAX_TEXT_CHARS = 40_000
 UNTRACKED_LIMIT = 50
 BINARY_SUFFIXES = {".db", ".png", ".jpg", ".jpeg", ".zip", ".pdf", ".pyc"}
 BRANCH_PATTERN = re.compile(r"^CR-\d{3,4}$")
+EVIDENCE_FILENAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.(md|json|txt)$")
 
 
 def _safe_repo_path(relative_path: str) -> Path:
@@ -27,14 +31,16 @@ def _is_hidden(relative: Path) -> bool:
     return any(part.startswith(".") for part in relative.parts)
 
 
-def list_repo_files(prefix: str = "") -> dict:
-    """List files under an allowlisted read-only area."""
+def _list_files(prefix: str, roots: set[str]) -> dict:
     prefix = prefix.strip().strip("/")
     if prefix:
         top = prefix.split("/", 1)[0]
-        if top not in READABLE_ROOTS:
+        if top not in roots:
             return {"ok": False, "error": f"read not allowed under {top!r}"}
-        root = _safe_repo_path(prefix)
+        try:
+            root = _safe_repo_path(prefix)
+        except ValueError as error:
+            return {"ok": False, "error": str(error)}
     else:
         root = REPO_ROOT
     if not root.exists():
@@ -44,26 +50,19 @@ def list_repo_files(prefix: str = "") -> dict:
         if not path.is_file():
             continue
         rel = path.relative_to(REPO_ROOT)
-        if not prefix and rel.parts[0] not in READABLE_ROOTS:
+        if rel.parts[0] not in roots or _is_hidden(rel):
             continue
-        if any(part.startswith(".") for part in rel.parts):
-            continue
-        items.append(str(rel))
+        items.append(rel.as_posix())  # forward slashes on every operating system
     return {"ok": True, "files": items[:250]}
 
 
-def read_scoped_file(relative_path: str) -> dict:
-    """Read UTF-8 text from an allowlisted, non-hidden repository area.
-
-    Escape attempts, hidden files (``.env``, ``.git``) and binary files are refused with
-    ``{"ok": False}`` so the agent can see the refusal and adjust instead of crashing.
-    """
+def _read_file(relative_path: str, roots: set[str]) -> dict:
     try:
         path = _safe_repo_path(relative_path)
     except ValueError as error:
         return {"ok": False, "error": str(error)}
     rel = path.relative_to(REPO_ROOT)
-    if not rel.parts or rel.parts[0] not in READABLE_ROOTS:
+    if not rel.parts or rel.parts[0] not in roots:
         return {"ok": False, "error": "read not allowed for this path"}
     if _is_hidden(rel):
         return {"ok": False, "error": "hidden files are not readable"}
@@ -74,12 +73,41 @@ def read_scoped_file(relative_path: str) -> dict:
     text = path.read_text(encoding="utf-8")
     if len(text) > MAX_TEXT_CHARS:
         text = text[:MAX_TEXT_CHARS] + "\n...[TRUNCATED]..."
-    return {"ok": True, "path": str(rel), "content": text}
+    return {"ok": True, "path": rel.as_posix(), "content": text}
+
+
+def list_repo_files(prefix: str = "") -> dict:
+    """List files under an allowlisted read-only area."""
+    return _list_files(prefix, READABLE_ROOTS)
+
+
+def read_scoped_file(relative_path: str) -> dict:
+    """Read UTF-8 text from an allowlisted, non-hidden repository area.
+
+    Escape attempts, hidden files (``.env``, ``.git``) and binary files are refused with
+    ``{"ok": False}`` so the agent can see the refusal and adjust instead of crashing.
+    """
+    return _read_file(relative_path, READABLE_ROOTS)
 
 
 def read_repo_file(relative_path: str) -> dict:
     """Backwards-compatible name for ``read_scoped_file`` (the planning agents use it)."""
     return read_scoped_file(relative_path)
+
+
+def list_review_files(prefix: str = "") -> dict:
+    """List files a reviewer may read: docs, change requests, product code and tests.
+
+    ``runs/`` is deliberately absent: the Coder's report and reasoning live there, and an
+    independent review must judge the diff and the evidence it was handed, not the author's
+    own account of it.
+    """
+    return _list_files(prefix, REVIEW_READABLE_ROOTS)
+
+
+def read_review_file(relative_path: str) -> dict:
+    """Read UTF-8 text a reviewer may see (same rules as ``read_scoped_file``, no ``runs/``)."""
+    return _read_file(relative_path, REVIEW_READABLE_ROOTS)
 
 
 def _write_scoped_file(relative_path: str, content: str, allowed_roots: set[str]) -> dict:
@@ -102,7 +130,7 @@ def _write_scoped_file(relative_path: str, content: str, allowed_roots: set[str]
         return {"ok": False, "error": "path is a directory"}
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
-    return {"ok": True, "path": str(rel)}
+    return {"ok": True, "path": rel.as_posix()}
 
 
 def write_coder_file(relative_path: str, content: str) -> dict:
@@ -204,13 +232,17 @@ def run_baseline_verification() -> dict:
 
 
 def write_run_evidence(change_id: str, filename: str, content: str) -> dict:
-    """Write only evidence files under runs/<CR-ID>/; never product code."""
-    if not change_id.startswith("CR-"):
-        return {"ok": False, "error": "change_id must start with CR-"}
-    if "/" in filename or "\\" in filename or not filename.endswith((".md", ".json", ".txt")):
+    """Write only evidence files directly under runs/<CR-ID>/; never anything else.
+
+    Both names are validated with strict patterns, so ``..`` and path separators can never
+    reach the filesystem. An existing file is archived (``name.attempt-1.md``), not replaced.
+    """
+    change_id = (change_id or "").strip().upper()
+    if not BRANCH_PATTERN.match(change_id):
+        return {"ok": False, "error": f"invalid change id {change_id!r}; expected CR-001"}
+    if not isinstance(filename, str) or not EVIDENCE_FILENAME_PATTERN.match(filename):
         return {"ok": False, "error": "invalid evidence filename"}
     folder = REPO_ROOT / "runs" / change_id
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / filename
-    path.write_text(content, encoding="utf-8")
-    return {"ok": True, "path": str(path.relative_to(REPO_ROOT))}
+    path = run_state.write_evidence(folder, filename, content)
+    return {"ok": True, "path": path.relative_to(REPO_ROOT).as_posix()}

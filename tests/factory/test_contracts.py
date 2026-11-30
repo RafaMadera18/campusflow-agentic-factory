@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from factory_app import agents
+
 ROOT = Path(__file__).resolve().parents[2]
 
 CODER_ALLOWED = {"list_repo_files", "read_scoped_file", "write_coder_file", "get_git_diff"}
@@ -9,6 +11,9 @@ TESTER_ALLOWED = {
     "write_test_file",
     "run_baseline_verification",
 }
+
+
+REVIEWER_ALLOWED = {"list_review_files", "read_review_file"}
 
 
 def _tool_names(agent):
@@ -36,3 +41,20 @@ def test_change_requests_exist():
 
 def test_env_is_gitignored():
     assert ".env" in (ROOT / ".gitignore").read_text(encoding="utf-8")
+
+
+def test_coder_and_tester_have_exactly_the_tools_of_their_contract():
+    assert _tool_names(agents.coder_agent) == CODER_ALLOWED
+    assert _tool_names(agents.test_analyst_agent) == TESTER_ALLOWED
+
+
+def test_reviewer_and_security_are_read_only_and_cannot_read_run_evidence():
+    # Independence in code: they get the review tools, which refuse runs/ (the Coder's report).
+    for agent in (agents.reviewer_agent, agents.security_agent):
+        assert _tool_names(agent) == REVIEWER_ALLOWED
+        assert not any(name.startswith("write") for name in _tool_names(agent))
+
+
+def test_planning_agents_cannot_write_anything():
+    for agent in (agents.intake_agent, agents.planner_agent):
+        assert not any(name.startswith("write") for name in _tool_names(agent))

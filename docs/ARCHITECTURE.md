@@ -94,8 +94,8 @@ Rules:
 
 Only a person can record a decision (`scripts/approve_gate.py`), and every decision needs
 `--by` and `--role`. A wrong role, a wrong status or an empty reason is refused. The `review`
-and `release` gates are intentionally unavailable until their milestone: accepting them now
-would create fake evidence.
+and `release` gates are wired to the statuses above, but they are still a first version: see
+"Known gaps" at the end of this file before relying on them.
 
 ## Agent contracts
 
@@ -105,14 +105,34 @@ would create fake evidence.
 | `planner` | CR + intake report + selective reads | none | any write | `03-implementation-plan.md` | unresolved ambiguity → stop and ask a human |
 | `coder` | CR + approved plan + `git diff` + selective reads | `write_coder_file` (solo `campusflow/` y `tests/`) | `docs/`, `runs/`, `factory_app/`, `scripts/`, `.env`, weak tests | `05-coder-report.md` | plan gate not `APPROVED` → `GateNotApprovedError`; verification failure is a runner concern, never self-approved |
 | `tester` | CR + plan + coder report + `run_baseline_verification` | `write_test_file` (solo `tests/`) | any write under `campusflow/` | `06-test-analysis.md` | never claims PASS without deterministic output |
-| `reviewer` | `REQUIREMENTS.md`, `SPEC.md`, `ARCHITECTURE.md`, `00-change-request.md`, `03-implementation-plan.md`, `git diff`, `07-verification.txt` | none (read-only 100%) | any write, any code change | `08-review-report.md` | insufficient evidence → report, do not conclude |
-| `security` | same inputs as reviewer + deterministic scanner output | none (read-only 100%) | any write, any code change | `09-security-report.md` | insufficient evidence → report, do not conclude |
+| `reviewer` | `REQUIREMENTS.md`, `SPEC.md`, `ARCHITECTURE.md`, `00-change-request.md`, `03-implementation-plan.md`, `git diff`, `07-verification.txt`; reads through `list_review_files` / `read_review_file`, which refuse `runs/` | none (read-only 100%) | any write, any code change, anything under `runs/` (the Coder's report) | `08-review-report.md` | insufficient evidence → report, do not conclude |
+| `security` | same inputs as reviewer + deterministic scanner output | none (read-only 100%) | any write, any code change, anything under `runs/` | `09-security-report.md` | insufficient evidence → report, do not conclude |
 
 Additional contract rules enforced in code:
 
 - Context engineering: prompts carry the CR, the plan and a bounded `git diff`; never the
   whole repository. `docs/REPO_MAP.md` guides selective reads.
 - Reviewer and Security run in clean, independent sessions: they never receive the Coder's
-  history or reasoning, only the files listed above.
-- Deterministic verification (`pytest`, `ruff`, then scanners) runs before any generative
-  review; its raw output is `07-verification.txt`.
+  history or reasoning, only the files listed above. Their read tools refuse `runs/`, so
+  they cannot fetch `05-coder-report.md` either (`tests/factory/test_tools.py`).
+- Deterministic verification (`pytest`, `ruff` and the weakened-tests guard, then scanners)
+  runs before any generative review; its raw output is `07-verification.txt`.
+- "Never weaken tests" is enforced by `factory_app/weakening_guard.py` inside the
+  verification gate: a deleted test, fewer assertions or a new `skip`/`xfail` fails the gate
+  even when `pytest` is green. Removing an `xfail` (fixing a known gap) is allowed.
+- Evidence writes (`write_run_evidence`) accept only a `CR-NNN` id and a plain file name, and
+  archive an existing file instead of overwriting it.
+
+## Known gaps
+
+Open work, so nobody mistakes these pieces for finished:
+
+- The `review` gate records one decision for the whole review. The specification asks for a
+  decision per finding (ACCEPTED / REJECTED / MODIFIED / DEFERRED).
+- `MODIFIED` / `REJECTED` on the `review` gate move the run to `CODING_COMPLETE`, but no runner
+  resumes from that status yet, so the fix, re-verification and re-review cycle is missing.
+- A rejected `release` decision keeps `AWAITING_RELEASE_DECISION`; there is no `NOT_READY` status.
+- `traceability.md` is a generic table, not yet a map of real acceptance criteria to code,
+  tests and findings.
+- The secret scan is pattern-based, and Semgrep is not runnable on native Windows (the scan is
+  then recorded as `SKIPPED`).

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 from collections.abc import Callable
@@ -106,7 +107,7 @@ def run_scanners(repo_root: Path = ROOT) -> dict[str, str]:
             "pip-audit",
             ["pip-audit", "--format", "json", "--progress-spinner", "off"],
         ),
-        "13-secret-scan.txt": _secret_scan(repo_root),
+        "13-secret-scan.txt": secret_scan(repo_root),
     }
 
 
@@ -133,34 +134,84 @@ def _run_scanner(repo_root: Path, executable: str, command: list[str]) -> str:
     )
 
 
-def _secret_scan(repo_root: Path) -> str:
-    command = [
-        "git",
-        "grep",
-        "-nE",
-        "(GOOGLE_API_KEY|GEMINI_API_KEY|API_KEY[[:space:]]*=|BEGIN .*PRIVATE KEY)",
-        "--",
-        "*.py",
-        "*.toml",
-        "*.json",
-        "*.md",
-    ]
-    try:
-        completed = subprocess.run(
-            command,
-            cwd=repo_root,
-            text=True,
-            capture_output=True,
-            timeout=30,
-            check=False,
+SECRET_SCAN_SUFFIXES = {".py", ".toml", ".json", ".md", ".yaml", ".yml", ".txt", ".cfg", ".ini"}
+SECRET_SCAN_MAX_BYTES = 1_000_000
+# A real secret has a recognizable shape or a literal value. Merely naming a variable
+# (`GOOGLE_API_KEY` in a README, a docstring or a test) is not a secret.
+SECRET_RULES = (
+    ("Google API key", re.compile(r"AIza[0-9A-Za-z_-]{35}")),
+    ("private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+    (
+        "hard-coded credential",
+        re.compile(
+            r"""(?i)\b[A-Z0-9_]*(?:API_?KEY|SECRET|TOKEN|PASSWORD|PASSWD)[A-Z0-9_]*"""
+            r"""\s*[:=]\s*["']([^"'\s]{12,})["']"""
+        ),
+    ),
+)
+PLACEHOLDER_WORDS = ("your", "example", "placeholder", "changeme", "xxxx", "dummy", "<", "...")
+
+
+def secret_scan(repo_root: Path = ROOT) -> str:
+    """Pattern-based scan of tracked and not-yet-committed files (git-ignored files skipped).
+
+    The report names file, line and rule but never prints the value, so the evidence file
+    and the prompts that include it cannot leak what they are warning about. It is a
+    pattern scan, not a replacement for a dedicated secret scanner.
+    """
+    listing = subprocess.run(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
+        cwd=repo_root,
+        text=True,
+        encoding="utf-8",
+        capture_output=True,
+        check=False,
+    )
+    if listing.returncode != 0:
+        return f"SECRET SCAN: SKIPPED\nReason: not a git repository ({listing.stderr.strip()})\n"
+
+    findings = []
+    scanned = 0
+    for name in sorted(set(listing.stdout.splitlines())):
+        path = repo_root / name
+        if Path(name).name == ".env":
+            findings.append(f"{name}: environment file is tracked by git")
+        if path.suffix not in SECRET_SCAN_SUFFIXES or not path.is_file():
+            continue
+        if path.stat().st_size > SECRET_SCAN_MAX_BYTES:
+            continue
+        scanned += 1
+        findings += _secret_findings(name, path)
+
+    if not findings:
+        return (
+            "SECRET SCAN: PASS\n"
+            f"Checked {scanned} text files against {len(SECRET_RULES)} patterns.\n"
         )
-    except (OSError, subprocess.TimeoutExpired) as error:
-        return f"SECRET SCAN: SKIPPED\nReason: {error}\n"
-    if completed.returncode == 1:
-        return "SECRET SCAN: PASS\nNo known secret patterns found in tracked text files.\n"
-    if completed.returncode != 0:
-        return f"SECRET SCAN: SKIPPED\nReason: git grep failed\n{completed.stderr}\n"
-    return f"SECRET SCAN: FAIL\nPotential secret patterns:\n{completed.stdout}\n"
+    return (
+        "SECRET SCAN: FAIL\nPotential secrets (values are never printed):\n"
+        + "\n".join(findings)
+        + "\n"
+    )
+
+
+def _secret_findings(name: str, path: Path) -> list[str]:
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return []
+    findings = []
+    for number, line in enumerate(lines, start=1):
+        for rule, pattern in SECRET_RULES:
+            match = pattern.search(line)
+            if match and not _is_placeholder(match):
+                findings.append(f"{name}:{number}: {rule}")
+    return findings
+
+
+def _is_placeholder(match: re.Match) -> bool:
+    value = match.group(1) if match.groups() else ""
+    return any(word in value.lower() for word in PLACEHOLDER_WORDS)
 
 
 def _git_diff_text() -> str:
