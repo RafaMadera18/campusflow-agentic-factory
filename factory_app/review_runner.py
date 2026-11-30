@@ -1,27 +1,45 @@
-"""Independent Reviewer + Security stage after deterministic verification."""
+"""Independent Reviewer + Security stage: the first review and the re-review after a fix.
+
+Both agents run in separate sessions and see only the requirements, the Change Request, the
+plan, the diff and the verification evidence. They never see the Coder's report. Each ends
+its report with FINDING lines (see ``factory_app.findings``) so a human can decide every
+finding one by one.
+
+* First review (status VERIFICATION_PASSED): findings are saved as OPEN.
+* Re-review (status FIX_VERIFICATION_PASSED): each finding a human authorized the Coder to
+  fix is rechecked (RESOLVED or NOT_RESOLVED) and any new problem is reported.
+
+Either way the run ends in AWAITING_REVIEW_DECISIONS: the factory never closes a review.
+"""
 
 from __future__ import annotations
 
 import re
 import shutil
 import subprocess
-from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import run_state
-
-AgentFn = Callable[[str, dict], str]
-RunnerFn = Callable[..., dict]
+from . import findings, run_state, tools
+from .runner_common import AgentFn, SideEffectFn, diff_text, read_required
 
 ROOT = Path(__file__).resolve().parents[1]
 SCANNER_TIMEOUT = 300
+
+REVIEW_REPORT_FILE = "08-review-report.md"
+SECURITY_REPORT_FILE = "09-security-report.md"
+RE_REVIEW_FILE = "13-re-review.md"
+VERIFICATION_FILE = "07-verification.txt"
+RE_VERIFICATION_FILE = "12-re-verification.txt"
+CONTRACT_DOCS = ("docs/REQUIREMENTS.md", "docs/SPEC.md", "docs/ARCHITECTURE.md")
 
 
 @dataclass(frozen=True)
 class ReviewResult:
     change_id: str
     status: str
+    review_round: int = 1
+    open_findings: int = 0  # findings now waiting for a human decision
 
 
 def run_review(
@@ -30,84 +48,197 @@ def run_review(
     security: AgentFn,
     runs_dir: Path = run_state.RUNS_DIR,
     *,
-    scanner_runner: RunnerFn | None = None,
-    diff_fn: Callable[[], str] | None = None,
+    scanner_runner: SideEffectFn | None = None,
+    diff_fn=None,
 ) -> ReviewResult:
-    """Run deterministic scanners and two independent read-only agents."""
+    """Run the deterministic scanners and the two independent read-only agents."""
     change_id = change_id.upper()
     state = run_state.load_state(change_id, runs_dir)
-    if state["status"] != run_state.VERIFICATION_PASSED:
+    allowed = (run_state.VERIFICATION_PASSED, run_state.FIX_VERIFICATION_PASSED)
+    if state["status"] not in allowed:
         raise run_state.RunStateError(
-            f"{change_id} is {state['status']}. Review requires VERIFICATION_PASSED."
+            f"{change_id} is {state['status']}. Review requires VERIFICATION_PASSED "
+            "(first review) or FIX_VERIFICATION_PASSED (re-review)."
         )
     if state["verification"] != "PASS":
         raise run_state.RunStateError(f"{change_id}: verification evidence is not PASS.")
 
+    is_re_review = state["status"] == run_state.FIX_VERIFICATION_PASSED
+    review_round = state.get("review_round", 0) + 1
     folder = run_state.run_folder(change_id, runs_dir)
-    required = (
-        "00-change-request.md",
-        "03-implementation-plan.md",
-        "07-verification.txt",
-    )
-    for filename in required:
-        if not (folder / filename).is_file():
-            raise run_state.RunStateError(f"{folder.name}: missing {filename}")
+    verification_file = RE_VERIFICATION_FILE if is_re_review else VERIFICATION_FILE
+    change_request = read_required(folder, run_state.CHANGE_REQUEST_FILE)
+    plan = read_required(folder, "03-implementation-plan.md")
+    verification = read_required(folder, verification_file)
 
-    scanner_runner = scanner_runner or run_scanners
-    scanner_results = scanner_runner(ROOT)
+    scanner_results = (scanner_runner or run_scanners)(ROOT)
     for filename, content in scanner_results.items():
         run_state.write_evidence(folder, filename, content)
-
     diff = (diff_fn or _git_diff_text)()
-    change_request = (folder / "00-change-request.md").read_text(encoding="utf-8")
-    plan = (folder / "03-implementation-plan.md").read_text(encoding="utf-8")
-    verification = (folder / "07-verification.txt").read_text(encoding="utf-8")
 
-    reviewer_prompt = _review_prompt(
-        "Software Review",
-        change_request,
-        plan,
-        diff,
-        verification,
-    )
-    review_report = reviewer(reviewer_prompt, {})
-    run_state.write_evidence(folder, "08-review-report.md", review_report)
+    index = findings.load_findings(folder)
+    recheck = findings.authorized(index) if is_re_review else []
+    context = _ReviewContext(change_request, plan, diff, verification, index, recheck)
 
-    security_prompt = _review_prompt(
-        "Security Review",
-        change_request,
-        plan,
-        diff,
-        verification,
-        include_scanners=scanner_results,
-    )
-    security_report = security(security_prompt, {})
-    run_state.write_evidence(folder, "09-security-report.md", security_report)
+    review_report = reviewer(context.prompt("reviewer"), {})
+    security_report = security(context.prompt("security", scanner_results), {})
+    _save_reports(folder, is_re_review, review_report, security_report, review_round)
+
+    _update_findings(folder, index, recheck, review_report, security_report, review_round)
 
     state = run_state.load_state(change_id, runs_dir)
+    state["review_round"] = review_round
+    state["human_gates"]["review"] = "PENDING"
+    waiting = len(findings.undecided(index))
+    kind = "re-review" if is_re_review else "review"
     run_state.transition(
         state,
         run_state.AWAITING_REVIEW_DECISIONS,
-        "independent review and security evidence produced",
+        f"independent {kind} round {review_round} done: {waiting} finding(s) await a human",
     )
     run_state.save_state(change_id, state, runs_dir)
-    return ReviewResult(change_id, run_state.AWAITING_REVIEW_DECISIONS)
+    return ReviewResult(change_id, run_state.AWAITING_REVIEW_DECISIONS, review_round, waiting)
 
 
+def _save_reports(
+    folder: Path, is_re_review: bool, review_report: str, security_report: str, review_round: int
+) -> None:
+    """Keep what the agents said as evidence before anything tries to parse it."""
+    if is_re_review:
+        combined = (
+            f"# Re-review, round {review_round}\n\n"
+            f"## Reviewer\n\n{review_report.strip()}\n\n"
+            f"## Security\n\n{security_report.strip()}\n"
+        )
+        run_state.write_evidence(folder, RE_REVIEW_FILE, combined)
+    else:
+        run_state.write_evidence(folder, REVIEW_REPORT_FILE, review_report)
+        run_state.write_evidence(folder, SECURITY_REPORT_FILE, security_report)
+
+
+def _update_findings(
+    folder: Path,
+    index: list[dict],
+    recheck: list[dict],
+    review_report: str,
+    security_report: str,
+    review_round: int,
+) -> None:
+    """Read both reports (failing closed) and store what they found."""
+    try:
+        parsed = [
+            findings.parse_report(
+                report,
+                source,
+                expected_rechecks=[f["id"] for f in recheck if f["source"] == source],
+            )
+            for source, report in (("reviewer", review_report), ("security", security_report))
+        ]
+        for report in parsed:
+            findings.apply_rechecks(index, report.rechecks, review_round)
+            findings.add_findings(index, report.findings, review_round)
+    except findings.FindingsError as error:
+        raise run_state.RunStateError(
+            f"{error}. The raw reports are saved as evidence; run the review again."
+        ) from error
+    findings.save_findings(folder, index)
+
+
+class _ReviewContext:
+    """Everything an independent reviewer may see, and how it is presented."""
+
+    def __init__(
+        self,
+        change_request: str,
+        plan: str,
+        diff: str,
+        verification: str,
+        index: list[dict],
+        recheck: list[dict],
+    ) -> None:
+        self.change_request = change_request
+        self.plan = plan
+        self.diff = diff
+        self.verification = verification
+        self.taken_ids = [f["id"] for f in index]
+        self.recheck = recheck
+
+    def prompt(self, source: str, scanner_results: dict[str, str] | None = None) -> str:
+        role = "Software Review" if source == "reviewer" else "Security Review"
+        parts = [f"Perform a {role} of the Change Request using only the evidence below."]
+        parts += [_contract_doc(name) for name in CONTRACT_DOCS]
+        parts += [
+            f"<change_request>\n{self.change_request.strip()}\n</change_request>",
+            f"<implementation_plan>\n{self.plan.strip()}\n</implementation_plan>",
+            f"<git_diff>\n{self.diff}\n</git_diff>",
+            f"<verification>\n{self.verification.strip()}\n</verification>",
+        ]
+        if scanner_results:
+            scanners = "\n\n".join(f"{n}:\n{c.strip()}" for n, c in scanner_results.items())
+            parts.append(f"<scanner_evidence>\n{scanners}\n</scanner_evidence>")
+        mine = [f for f in self.recheck if f["source"] == source]
+        if mine:
+            parts.append(_recheck_block(mine))
+        parts.append(_format_rules(source, [f["id"] for f in mine], self.taken_ids))
+        return "\n\n".join(part for part in parts if part) + "\n"
+
+
+def _contract_doc(name: str) -> str:
+    path = ROOT / name
+    if not path.is_file():
+        return ""
+    return f"<{name}>\n{path.read_text(encoding='utf-8')[:40_000]}\n</{name}>"
+
+
+def _recheck_block(authorized: list[dict]) -> str:
+    lines = ["<findings_to_recheck>"]
+    for finding in authorized:
+        decision = finding["decision"]
+        lines.append(
+            f"{finding['id']} [{finding['severity']}] {finding['title']}\n"
+            f"  evidence: {finding['evidence']}\n"
+            f"  human decision: {decision['decision']}: {decision['reason']}"
+        )
+    lines.append("</findings_to_recheck>")
+    return "\n".join(lines)
+
+
+def _format_rules(source: str, recheck_ids: list[str], taken_ids: list[str]) -> str:
+    prefix = findings.ID_PREFIXES[source]
+    rules = [
+        "Classify findings, cite evidence and do not modify code. End your report with "
+        "machine-readable lines, because the factory reads them:",
+        f"FINDING | {prefix}-01 | MUST_FIX | short title | evidence (file:line, test or scanner)",
+        f"Severities: {', '.join(findings.SEVERITIES)}. Number your findings {prefix}-01, "
+        f"{prefix}-02... If there is nothing to report, write exactly: FINDINGS: NONE",
+    ]
+    if recheck_ids:
+        rules += [
+            "This is a re-review. For EACH finding in <findings_to_recheck> write one line:",
+            "RECHECK | <id> | RESOLVED or NOT_RESOLVED | evidence from the diff or the tests",
+            f"Then report only NEW problems as FINDING lines. Never reuse these ids: "
+            f"{taken_ids}.",
+        ]
+    elif taken_ids:
+        rules.append(f"Never reuse these ids: {taken_ids}.")
+    return "\n".join(rules)
+
+
+# --- scanners --------------------------------------------------------------------------------
 def run_scanners(repo_root: Path = ROOT) -> dict[str, str]:
     """Run available deterministic scanners; missing tools are explicit SKIPPED evidence."""
     return {
-        "11-semgrep.txt": _run_scanner(
+        "07a-semgrep.txt": _run_scanner(
             repo_root,
             "semgrep",
             ["semgrep", "scan", "--config", "auto", "--json"],
         ),
-        "12-pip-audit.txt": _run_scanner(
+        "07b-pip-audit.txt": _run_scanner(
             repo_root,
             "pip-audit",
             ["pip-audit", "--format", "json", "--progress-spinner", "off"],
         ),
-        "13-secret-scan.txt": secret_scan(repo_root),
+        "07c-secret-scan.txt": secret_scan(repo_root),
     }
 
 
@@ -170,27 +301,27 @@ def secret_scan(repo_root: Path = ROOT) -> str:
     if listing.returncode != 0:
         return f"SECRET SCAN: SKIPPED\nReason: not a git repository ({listing.stderr.strip()})\n"
 
-    findings = []
+    found = []
     scanned = 0
     for name in sorted(set(listing.stdout.splitlines())):
         path = repo_root / name
         if Path(name).name == ".env":
-            findings.append(f"{name}: environment file is tracked by git")
+            found.append(f"{name}: environment file is tracked by git")
         if path.suffix not in SECRET_SCAN_SUFFIXES or not path.is_file():
             continue
         if path.stat().st_size > SECRET_SCAN_MAX_BYTES:
             continue
         scanned += 1
-        findings += _secret_findings(name, path)
+        found += _secret_findings(name, path)
 
-    if not findings:
+    if not found:
         return (
             "SECRET SCAN: PASS\n"
             f"Checked {scanned} text files against {len(SECRET_RULES)} patterns.\n"
         )
     return (
         "SECRET SCAN: FAIL\nPotential secrets (values are never printed):\n"
-        + "\n".join(findings)
+        + "\n".join(found)
         + "\n"
     )
 
@@ -200,13 +331,13 @@ def _secret_findings(name: str, path: Path) -> list[str]:
         lines = path.read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeDecodeError):
         return []
-    findings = []
+    found = []
     for number, line in enumerate(lines, start=1):
         for rule, pattern in SECRET_RULES:
             match = pattern.search(line)
             if match and not _is_placeholder(match):
-                findings.append(f"{name}:{number}: {rule}")
-    return findings
+                found.append(f"{name}:{number}: {rule}")
+    return found
 
 
 def _is_placeholder(match: re.Match) -> bool:
@@ -215,58 +346,9 @@ def _is_placeholder(match: re.Match) -> bool:
 
 
 def _git_diff_text() -> str:
-    completed = subprocess.run(
-        ["git", "diff", "HEAD"],
-        cwd=ROOT,
-        text=True,
-        capture_output=True,
-        timeout=30,
-        check=False,
-    )
-    if completed.returncode != 0:
-        return "git diff unavailable"
-    return completed.stdout[:40_000] or "(empty diff)"
+    """The Coder's change as the reviewers see it, including the files it just created.
 
-
-def _review_prompt(
-    role: str,
-    change_request: str,
-    plan: str,
-    diff: str,
-    verification: str,
-    *,
-    include_scanners: dict[str, str] | None = None,
-) -> str:
-    contract_files = []
-    for name in ("docs/REQUIREMENTS.md", "docs/SPEC.md", "docs/ARCHITECTURE.md"):
-        path = ROOT / name
-        if path.is_file():
-            contract_files.append(
-                f"<{name}>\n{path.read_text(encoding='utf-8')[:40_000]}\n</{name}>"
-            )
-    prompt = (
-        f"Perform a {role} of the Change Request using only the evidence below.\n\n"
-        + "\n\n".join(contract_files)
-        + "\n\n"
-        "<change_request>\n"
-        f"{change_request.strip()}\n"
-        "</change_request>\n\n"
-        "<implementation_plan>\n"
-        f"{plan.strip()}\n"
-        "</implementation_plan>\n\n"
-        "<git_diff>\n"
-        f"{diff}\n"
-        "</git_diff>\n\n"
-        "<verification>\n"
-        f"{verification.strip()}\n"
-        "</verification>\n"
-    )
-    if include_scanners:
-        prompt += "\n<scanner_evidence>\n"
-        for filename, content in include_scanners.items():
-            prompt += f"{filename}:\n{content.strip()}\n\n"
-        prompt += "</scanner_evidence>\n"
-    prompt += (
-        "\nClassify findings by severity, cite evidence, and do not modify code."
-    )
-    return prompt
+    A plain ``git diff HEAD`` hides new untracked files, so a reviewer would never see the
+    new tests or modules; ``tools.get_git_diff`` appends them.
+    """
+    return diff_text(tools.get_git_diff)

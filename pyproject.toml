@@ -15,7 +15,7 @@ dev = [
   "pytest>=8.0",
   "ruff>=0.8",
   "httpx>=0.27",
-  "semgrep>=1.0",
+  "semgrep>=1.0; sys_platform != 'win32'",
   "pip-audit>=2.7",
 ]
 

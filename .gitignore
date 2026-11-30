@@ -5,8 +5,7 @@ __pycache__/
 .ruff_cache/
 .env
 artifacts/
-runs/*
-!runs/README.md
+# runs/ is versioned on purpose: it is the audit evidence of every factory run.
 *.db
 .DS_Store
 .idea/

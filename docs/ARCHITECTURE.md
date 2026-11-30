@@ -56,8 +56,17 @@ CODING_COMPLETE --Verification Gate FAIL--> VERIFICATION_FAILED
 VERIFICATION_FAILED --(<= MAX_FIX_ATTEMPTS=2)--> CODING_COMPLETE   (fix acotado del Coder)
 VERIFICATION_FAILED --(intentos agotados)----> se detiene; intervencion humana requerida
 
-VERIFICATION_PASSED --> AWAITING_REVIEW_DECISIONS --> CODING_COMPLETE (fix) | EVIDENCE_CONSOLIDATED
-EVIDENCE_CONSOLIDATED --> AWAITING_RELEASE_DECISION --gate release APPROVED--> READY_FOR_HUMAN_MERGE
+VERIFICATION_PASSED --Reviewer + Security (round 1)--> AWAITING_REVIEW_DECISIONS
+AWAITING_REVIEW_DECISIONS --human decides EVERY finding, some ACCEPTED/MODIFIED--> FIX_REQUIRED
+AWAITING_REVIEW_DECISIONS --nothing to fix, gate review APPROVED---------------> READY_TO_CONSOLIDATE
+AWAITING_REVIEW_DECISIONS --gate review REJECTED------------------------------> NOT_READY
+FIX_REQUIRED --Coder fixes only the authorized findings + re-verification--> FIX_VERIFICATION_PASSED
+FIX_REQUIRED --(<= MAX_FIX_ATTEMPTS=2 retries, then stops)---------------> FIX_VERIFICATION_FAILED
+FIX_VERIFICATION_PASSED --re-review (Reviewer + Security, round 2..n)--> AWAITING_REVIEW_DECISIONS
+
+READY_TO_CONSOLIDATE --evidence consolidation--> AWAITING_RELEASE_DECISION
+AWAITING_RELEASE_DECISION --gate release APPROVED--> READY_FOR_HUMAN_MERGE
+AWAITING_RELEASE_DECISION --gate release REJECTED--> NOT_READY
 ```
 
 Rules:
@@ -67,8 +76,13 @@ Rules:
 - The maximum automated status is `READY_FOR_HUMAN_MERGE`. No agent ever runs `git merge`.
 - A stage that needs a human first calls `run_state.require_gate_approved(change_id, gate)`
   and is refused while the gate is not `APPROVED`.
-- Re-invoking the coding runner from `VERIFICATION_FAILED` is a human action: the fix batch
-  resets (`iterations = 0`) so the intervention actually buys a new bounded cycle.
+- Re-invoking the coding runner from `VERIFICATION_FAILED` (or the fix runner from
+  `FIX_VERIFICATION_FAILED`) is a human action: the fix batch resets (`iterations = 0`) so the
+  intervention actually buys a new bounded cycle.
+- The review loop is: review -> human decision per finding -> fix -> re-verification ->
+  re-review -> human decision again. Every round ends at `AWAITING_REVIEW_DECISIONS`: the
+  factory never closes a review, only a human does. A finding a re-review finds
+  `NOT_RESOLVED` is reopened for a new decision (its earlier decision stays in its history).
 
 ### `factory-state.json` schema
 
@@ -77,9 +91,9 @@ Rules:
 | `change_id` | `CR-001` |
 | `created_at` | ISO-8601 UTC |
 | `status` | any status above |
-| `human_gates` | `requirements`, `plan`, `review`, `release` → `PENDING` or a decision |
+| `human_gates` | `requirements`, `plan`, `review`, `release` → `PENDING`, a decision, or `FIXES_AUTHORIZED` (review gate while a fix is under way) |
 | `verification` | `NOT_RUN` \| `PASS` \| `FAIL` |
-| `review` / `security` | `NOT_RUN` (runners of the next milestones) |
+| `review_round` | how many independent reviews ran (1 = first review, 2+ = re-reviews) |
 | `iterations` | verification failures in the current fix batch |
 | `history` | every transition: `{at, to, note}` |
 
@@ -89,13 +103,18 @@ Rules:
 |---|---|---|---|---|
 | `product_owner` | `requirements` | `AWAITING_CLARIFICATION` | `APPROVED`, `MODIFIED`, `REJECTED` | `02-human-requirement-decision.json` |
 | `tech_lead` (también `product_owner`) | `plan` | `AWAITING_PLAN_APPROVAL` | `APPROVED`, `MODIFIED`, `REJECTED` | `04-human-plan-approval.json` |
-| `reviewer` | `review` | `AWAITING_REVIEW_DECISIONS` | `APPROVED`, `MODIFIED`, `REJECTED`, `DEFERRED` | `10-human-review-decisions.json` |
-| `release_manager` | `release` | `AWAITING_RELEASE_DECISION` | `APPROVED`, `MODIFIED`, `REJECTED`, `DEFERRED` | `15-release-decision.json` |
+| `reviewer` | `review` | `AWAITING_REVIEW_DECISIONS` | one decision **per finding**: `ACCEPTED`, `REJECTED`, `MODIFIED`, `DEFERRED` (`scripts/decide_finding.py`); then the gate itself: `APPROVED` or `REJECTED` | `10-human-review-decisions.json` (a log of every decision) |
+| `release_manager` | `release` | `AWAITING_RELEASE_DECISION` | `APPROVED` → `READY_FOR_HUMAN_MERGE`, `REJECTED` → `NOT_READY`, or `MODIFIED` / `DEFERRED` (keeps waiting) | `15-release-decision.json` |
 
-Only a person can record a decision (`scripts/approve_gate.py`), and every decision needs
-`--by` and `--role`. A wrong role, a wrong status or an empty reason is refused. The `review`
-and `release` gates are wired to the statuses above, but they are still a first version: see
-"Known gaps" at the end of this file before relying on them.
+Only a person can record a decision (`scripts/approve_gate.py`, `scripts/decide_finding.py`),
+and every decision needs `--by` and `--role`. A wrong role, a wrong status or an empty reason
+is refused. On the review gate:
+
+- `ACCEPTED` and `MODIFIED` authorize the Coder to fix that finding (a `MODIFIED` reason
+  narrows or redirects the fix); `REJECTED` and `DEFERRED` close it without a fix.
+- When every finding has a decision and at least one authorizes a fix, the run moves to
+  `FIX_REQUIRED` by itself. If none does, the reviewer closes the review with
+  `approve_gate.py ... review APPROVED`, which is refused while any finding is undecided.
 
 ## Agent contracts
 
@@ -122,17 +141,32 @@ Additional contract rules enforced in code:
   even when `pytest` is green. Removing an `xfail` (fixing a known gap) is allowed.
 - Evidence writes (`write_run_evidence`) accept only a `CR-NNN` id and a plain file name, and
   archive an existing file instead of overwriting it.
+- Findings are machine-readable: the Reviewer and Security end their report with
+  `FINDING | RF-01 | MUST_FIX | title | evidence` lines (or `FINDINGS: NONE`, plus `RECHECK`
+  lines in a re-review). A report without them is refused (fail closed), never read as
+  "clean". The index lives in `runs/<CR-ID>/findings.json` (`factory_app/findings.py`).
+- The diff the reviewers receive covers only `campusflow/` and `tests/`, new untracked files
+  included. `runs/` (the Coder's report) and `docs/` never reach them through it.
+- The Coder is asked to name each new test after the acceptance criterion it covers
+  (`test_ac_cr001_2_...`). `factory_app/traceability.py` builds `traceability.md` from those
+  ids, the Change Request, `findings.json` and the scanner files, and lists a criterion no
+  test cites as `NO TEST FOUND` instead of hiding it.
+- The evidence summary ends with a READY / NOT READY *recommendation* derived from facts
+  (verification, uncovered criteria, failing scanners). It is advice: the Release Manager
+  decides.
 
 ## Known gaps
 
 Open work, so nobody mistakes these pieces for finished:
 
-- The `review` gate records one decision for the whole review. The specification asks for a
-  decision per finding (ACCEPTED / REJECTED / MODIFIED / DEFERRED).
-- `MODIFIED` / `REJECTED` on the `review` gate move the run to `CODING_COMPLETE`, but no runner
-  resumes from that status yet, so the fix, re-verification and re-review cycle is missing.
-- A rejected `release` decision keeps `AWAITING_RELEASE_DECISION`; there is no `NOT_READY` status.
-- `traceability.md` is a generic table, not yet a map of real acceptance criteria to code,
-  tests and findings.
-- The secret scan is pattern-based, and Semgrep is not runnable on native Windows (the scan is
-  then recorded as `SKIPPED`).
+- Semgrep cannot run on native Windows (the package is not installed there), so on a Windows
+  machine the SAST scan is recorded as `SKIPPED` and the evidence summary shows it as a
+  caveat. The CI workflow does not run the scanners yet either.
+- Traceability maps each acceptance criterion to the tests that cite it, but the code files
+  are listed per run, not per criterion; mapping code to criteria needs the plan or a model.
+- A test can cite a criterion without really covering it. The weakened-tests guard is a static
+  check as well. Independent review and the human gates remain the judgement layer.
+- The fix runner uses the Coder only (the Test Analyst does not run again after a fix).
+- There is no cap on the number of review rounds: each round needs a human decision, and the
+  human is the bound.
+- The agent evaluation cases (E01-E06) are not built yet.

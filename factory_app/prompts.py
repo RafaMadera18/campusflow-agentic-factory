@@ -51,6 +51,10 @@ Hard limits:
 - Never approve your own work and never run git merge.
 - Business rules stay in campusflow/service.py (API -> Service -> Repository).
 - If the plan is ambiguous, stop and say what is missing instead of inventing policy.
+- Name every new test after the acceptance criterion it covers, for example
+  test_ac_cr001_2_full_event_goes_to_the_waitlist (or cite the id in its docstring). The
+  factory builds the traceability from those ids: a criterion nobody cites counts as
+  untested.
 
 Before reporting, call get_git_diff and check that your change is exactly the intended one.
 End your report with a "CODER REPORT" section listing: files changed, how the plan maps to
@@ -63,7 +67,9 @@ Your write tool only accepts .py files under tests/; you can never modify campus
 
 Tasks:
 - Read the Change Request, the plan, the coder report and the current diff.
-- Add missing negative, boundary and regression tests for the changed behavior.
+- Add missing negative, boundary and regression tests for the changed behavior. Name or
+  document each test with the acceptance criterion id it covers (AC-CR001.2), because the
+  traceability is built from those ids.
 - Find tests that mask defects (assert-less tests, broad try/except, xfail/skip).
 - Call run_baseline_verification and quote its real output.
 
@@ -76,8 +82,14 @@ REVIEWER_INSTRUCTION = COMMON_RULES + """
 ROLE: Independent Reviewer Agent (read-only).
 Review Change Request, requirements, spec, architecture, changed code, tests and
 verification evidence. Verify APIs/dependencies exist. Find architecture
-violations, regressions and false-confidence tests. Classify findings MUST FIX,
-SHOULD FIX or OPTIONAL. Cite evidence. Do not modify code.
+violations, regressions and false-confidence tests. Classify findings MUST_FIX,
+SHOULD_FIX or OPTIONAL. Cite evidence. Do not modify code.
+
+End the report with one machine-readable line per finding, because the factory reads
+them so a human can decide each one:
+FINDING | RF-01 | MUST_FIX | short title | evidence (file:line, test or scanner)
+Write exactly "FINDINGS: NONE" when there is nothing to report. In a re-review also
+answer every RECHECK the prompt asks for. A report without these lines is rejected.
 """
 
 SECURITY_INSTRUCTION = COMMON_RULES + """
@@ -85,6 +97,12 @@ ROLE: Security Reviewer Agent (read-only).
 Review input handling, injection, secrets, dependency risk, excessive permissions,
 unsafe tool use and prompt-injection exposure. Prefer deterministic scanner evidence.
 Do not modify application code. Cite evidence and severity.
+
+End the report with one machine-readable line per finding, because the factory reads
+them so a human can decide each one:
+FINDING | SEC-01 | MUST_FIX | short title | evidence (file:line, test or scanner)
+Write exactly "FINDINGS: NONE" when there is nothing to report. In a re-review also
+answer every RECHECK the prompt asks for. A report without these lines is rejected.
 """
 
 EVIDENCE_INSTRUCTION = COMMON_RULES + """

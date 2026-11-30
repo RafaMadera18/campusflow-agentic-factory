@@ -11,6 +11,7 @@ READABLE_ROOTS = {"docs", "change_requests", "campusflow", "tests", "runs"}
 REVIEW_READABLE_ROOTS = READABLE_ROOTS - {"runs"}  # reviewers never read the Coder's evidence
 CODER_WRITE_ROOTS = {"campusflow", "tests"}
 TESTER_WRITE_ROOTS = {"tests"}
+DIFF_PATHSPEC = ("campusflow", "tests")  # what a reviewer judges; never runs/ or docs/
 WRITE_SUFFIXES = {".py"}  # a CR that needs fixtures widens this list explicitly, never silently
 MAX_TEXT_CHARS = 40_000
 UNTRACKED_LIMIT = 50
@@ -178,13 +179,16 @@ def ensure_cr_branch(change_id: str) -> dict:
 def get_git_diff() -> dict:
     """Return ``git diff HEAD`` plus untracked new files and a porcelain status summary.
 
-    ``git diff HEAD`` alone hides files the Coder just created, so untracked text files are
-    appended explicitly. The result is truncated; the working tree is never mutated.
+    Only ``campusflow/`` and ``tests/`` are covered: that is what the Coder may change and
+    what a reviewer judges. Run evidence under ``runs/`` (the Coder's own report included)
+    must never reach a reviewer through the diff. ``git diff HEAD`` alone hides files the
+    Coder just created, so untracked text files are appended explicitly. The result is
+    truncated; the working tree is never mutated.
     """
-    diff = _git("diff", "HEAD")
+    diff = _git("diff", "HEAD", "--", *DIFF_PATHSPEC)
     if diff.returncode != 0:
         return {"ok": False, "error": diff.stderr.strip() or "git diff failed"}
-    status = _git("status", "--porcelain", "-uall")
+    status = _git("status", "--porcelain", "-uall", "--", *DIFF_PATHSPEC)
     if status.returncode != 0:
         return {"ok": False, "error": status.stderr.strip() or "git status failed"}
 
