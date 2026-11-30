@@ -1,8 +1,9 @@
-"""Deterministic verification gate: pytest + ruff, no model in the loop.
+"""Deterministic verification gate: pytest + ruff + weakened-tests guard, no model in the loop.
 
 LLM output is not verification, so this module runs the allowlisted commands itself and
-returns their raw output. The coding runner writes that output to ``07-verification.txt``
-and only a green gate can move the run to VERIFICATION_PASSED.
+returns their raw output. The third check refuses a change that made tests weaker, so a
+green pytest cannot be bought by deleting assertions. The coding runner writes that output
+to ``07-verification.txt`` and only a green gate can move the run to VERIFICATION_PASSED.
 
 Commands use ``sys.executable -m ...`` so they run in the exact interpreter/venv of the
 process that started the factory (equivalent to ``uv run pytest -q`` / ``uv run ruff ...``
@@ -15,6 +16,8 @@ from __future__ import annotations
 import subprocess
 import sys
 from pathlib import Path
+
+from . import weakening_guard
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -57,7 +60,21 @@ def run_verification_gate(repo_root: Path = REPO_ROOT) -> dict:
             "stdout": completed.stdout[-6000:],
             "stderr": completed.stderr[-3000:],
         })
-    return {"ok": all_ok, "results": results}
+
+    guard = _weakened_tests_entry(repo_root)
+    results.append(guard)
+    return {"ok": all_ok and guard["returncode"] == 0, "results": results}
+
+
+def _weakened_tests_entry(repo_root: Path) -> dict:
+    """Third check of the gate: green tests are worthless if the tests were made weaker."""
+    violations = weakening_guard.find_weakened_tests(repo_root)
+    return {
+        "command": "weakened-tests guard (tests/ compared with HEAD)",
+        "returncode": 1 if violations else 0,
+        "stdout": "\n".join(violations) or "no test was removed, weakened or skipped",
+        "stderr": "",
+    }
 
 
 def render_verification(result: dict) -> str:

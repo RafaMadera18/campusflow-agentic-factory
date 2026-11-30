@@ -13,7 +13,8 @@
 | `factory_app/run_state.py` | Run state machine and human gates |
 | `factory_app/planning_runner.py` | Intake -> Planner orchestration |
 | `factory_app/coding_runner.py` | Coder -> Test Analyst -> Verification Gate |
-| `factory_app/verification.py` | Deterministic verification gate |
+| `factory_app/verification.py` | Deterministic verification gate (pytest, ruff, weakened-tests guard) |
+| `factory_app/weakening_guard.py` | Fails the gate when a test was deleted, weakened or skipped |
 | `factory_app/review_runner.py` | Independent Reviewer + Security + deterministic scanners |
 | `factory_app/evidence_runner.py` | Evidence consolidation and release-gate handoff |
 | `change_requests/` | Work input |

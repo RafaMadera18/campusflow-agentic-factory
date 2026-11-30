@@ -158,3 +158,87 @@ def test_git_diff_never_reports_secrets_from_env(repo):
     # .env is untracked and secret-bearing; the diff must not leak it.
     assert "GOOGLE_API_KEY" not in tools.get_git_diff()["diff"]
     assert ".env" not in tools.get_git_diff()["status"]
+
+
+# --- paths look the same on every operating system -------------------------------------
+
+
+def test_tool_paths_use_forward_slashes(repo):
+    written = tools.write_coder_file("campusflow/nested/module.py", "X = 1\n")
+    read = tools.read_scoped_file("docs/REQUIREMENTS.md")
+
+    assert written["path"] == "campusflow/nested/module.py"
+    assert read["path"] == "docs/REQUIREMENTS.md"
+    assert "campusflow/nested/module.py" in tools.list_repo_files()["files"]
+
+
+# --- evidence writes cannot escape runs/ -----------------------------------------------
+
+
+def test_evidence_cannot_escape_the_run_folder(repo):
+    requirements = repo / "docs" / "REQUIREMENTS.md"
+    before = requirements.read_text(encoding="utf-8")
+
+    for change_id in ("CR-x/../../docs", "CR-001/../..", "../CR-001", "CR-001/sub", "CR-1", ""):
+        outcome = tools.write_run_evidence(change_id, "REQUIREMENTS.md", "pwned")
+        assert outcome["ok"] is False, f"expected refusal for change id {change_id!r}"
+
+    for filename in ("../x.md", "sub/x.md", "x.py", ".hidden.md", "", "x.md/"):
+        outcome = tools.write_run_evidence("CR-001", filename, "pwned")
+        assert outcome["ok"] is False, f"expected refusal for file name {filename!r}"
+
+    assert requirements.read_text(encoding="utf-8") == before
+    assert not (repo / "REQUIREMENTS.md").exists()
+    assert not (repo / "runs" / "CR-001").exists()  # a refused call creates nothing
+
+
+def test_evidence_is_written_inside_runs_and_never_overwritten(repo):
+    first = tools.write_run_evidence("CR-001", "notes.md", "first")
+    second = tools.write_run_evidence("cr-001", "notes.md", "second")  # case is normalized
+
+    assert first == {"ok": True, "path": "runs/CR-001/notes.md"}
+    assert second["ok"] is True
+    folder = repo / "runs" / "CR-001"
+    assert (folder / "notes.md").read_text(encoding="utf-8") == "second"
+    assert (folder / "notes.attempt-1.md").read_text(encoding="utf-8") == "first"
+
+
+# --- Reviewer and Security must not read the Coder's evidence --------------------------
+
+
+def test_review_tools_cannot_read_the_coder_or_any_run_evidence(repo):
+    run = repo / "runs" / "CR-001"
+    run.mkdir(parents=True)
+    (run / "05-coder-report.md").write_text("the coder says it is fine", encoding="utf-8")
+
+    assert tools.read_review_file("runs/CR-001/05-coder-report.md")["ok"] is False
+    assert tools.list_review_files("runs")["ok"] is False
+    assert not any(path.startswith("runs/") for path in tools.list_review_files()["files"])
+
+
+def test_review_tools_still_read_what_a_reviewer_needs(repo):
+    for relative, text in (
+        ("campusflow/service.py", "RULE = 1\n"),
+        ("tests/test_rule.py", "def test_rule(): pass\n"),
+        ("change_requests/CR-001.md", "# CR-001\n"),
+    ):
+        (repo / relative).parent.mkdir(parents=True, exist_ok=True)
+        (repo / relative).write_text(text, encoding="utf-8")
+
+    for relative in (
+        "docs/REQUIREMENTS.md",
+        "campusflow/service.py",
+        "tests/test_rule.py",
+        "change_requests/CR-001.md",
+    ):
+        assert tools.read_review_file(relative)["ok"] is True, relative
+    listed = tools.list_review_files()["files"]
+    assert "campusflow/service.py" in listed
+    assert "docs/REQUIREMENTS.md" in listed
+
+
+def test_review_tools_keep_every_other_restriction(repo):
+    assert tools.read_review_file(".env")["ok"] is False
+    assert tools.read_review_file(".git/config")["ok"] is False
+    assert tools.read_review_file("../outside.py")["ok"] is False
+    assert tools.read_review_file("factory_app/tools.py")["ok"] is False

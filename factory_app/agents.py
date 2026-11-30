@@ -12,6 +12,8 @@ from .prompts import (
 from .tools import (
     get_git_diff,
     list_repo_files,
+    list_review_files,
+    read_review_file,
     read_scoped_file,
     run_baseline_verification,
     write_coder_file,
@@ -21,6 +23,9 @@ from .tools import (
 
 GEMINI_MODEL = "gemini-3.8-flash"
 READ_TOOLS = [list_repo_files, read_scoped_file]
+# Reviewer and Security get a read tool that refuses runs/, where the Coder's report lives:
+# independent review means they judge the diff, not the author's account of it.
+REVIEW_TOOLS = [list_review_files, read_review_file]
 
 intake_agent = LlmAgent(
     name="IntakeAgent",
@@ -69,7 +74,7 @@ reviewer_agent = LlmAgent(
     model=GEMINI_MODEL,
     description="Independent read-only software reviewer.",
     instruction=REVIEWER_INSTRUCTION,
-    tools=READ_TOOLS,
+    tools=REVIEW_TOOLS,
     output_key="review_report",
 )
 
@@ -78,7 +83,7 @@ security_agent = LlmAgent(
     model=GEMINI_MODEL,
     description="Independent read-only security reviewer.",
     instruction=SECURITY_INSTRUCTION,
-    tools=READ_TOOLS,
+    tools=REVIEW_TOOLS,
     output_key="security_report",
 )
 

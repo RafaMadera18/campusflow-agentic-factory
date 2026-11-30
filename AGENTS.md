@@ -38,9 +38,12 @@ python scripts/verify_repo.py
 - `Coder`: read is scoped; write only under `campusflow/` and `tests/`. Never write
   `docs/`, `runs/`, `factory_app/`, `scripts/` or `.env`.
 - `Test Analyst`: read is scoped; write only under `tests/`. Never modify `campusflow/`.
-- `Reviewer` and `Security`: 100% read-only. They get no write tool at all.
+- `Reviewer` and `Security`: 100% read-only. They get no write tool at all, and their read
+  tools refuse `runs/`, so they cannot read the Coder's report.
 - No agent may weaken tests (`xfail`, `skip`, deleted assertions) or edit
-  `docs/REQUIREMENTS.md` / `docs/SPEC.md` to force a PASS.
+  `docs/REQUIREMENTS.md` / `docs/SPEC.md` to force a PASS. The tools never write `docs/`, and
+  `factory_app/weakening_guard.py` (part of the verification gate) fails any change that
+  deletes a test, removes assertions or adds `skip`/`xfail`.
 - The maximum automated status is `READY_FOR_HUMAN_MERGE`. No agent runs `git merge`.
 
 ## State machine and human gates
