@@ -20,6 +20,11 @@
 | `factory_app/fix_runner.py` | Fix only the authorized findings, then re-verify |
 | `factory_app/traceability.py` | Acceptance criteria -> tests -> code -> findings -> decisions |
 | `factory_app/runner_common.py` | Helpers shared by the runners |
+| `factory_app/cassette.py` | Opt-in Gemini calls; record and replay agent answers |
+| `factory_app/context_manifest.py` | What every agent was given and read |
+| `factory_app/tasks.py` | Structured tasks of a plan (TASK-nn -> criteria -> files) |
+| `factory_app/deterministic_findings.py` | Scanner and scope findings, no model involved |
+| `factory_app/evals.py` | Evaluation scenarios E01-E08, metrics and comparison |
 | `factory_app/evidence_runner.py` | Evidence consolidation and release-gate handoff |
 | `change_requests/` | Work input |
 | `scripts/` | Deterministic run/gate helpers |
@@ -27,7 +32,13 @@
 | `scripts/run_review.py` | CLI for the review and security slice (also the re-review) |
 | `scripts/decide_finding.py` | Record the human decision on one finding |
 | `scripts/run_fix.py` | CLI for the fix slice |
+| `scripts/show_context.py` | Show the context manifest of a run |
+| `scripts/scan_secrets.py` | Secret scan (also runs in CI) |
+| `scripts/run_evals.py` | Run the evaluation suite or read the metrics of a real run |
+| `scripts/compare_evals.py` | Compare two evaluation results |
 | `scripts/consolidate_evidence.py` | CLI for evidence and release-gate handoff |
 | `tests/factory/` | Factory tests with fake agents ($0 Gemini) |
 | `tests/` | Product, factory and eval tests |
 | `runs/` | Generated evidence |
+| `evals/` | Evaluation results and how to read them |
+| `cassettes/` | Recorded agent answers, replayed for free |

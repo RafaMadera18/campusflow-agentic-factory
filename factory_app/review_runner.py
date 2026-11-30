@@ -20,8 +20,8 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import findings, run_state, tools
-from .runner_common import AgentFn, SideEffectFn, diff_text, read_required
+from . import deterministic_findings, findings, run_state, tools
+from .runner_common import AgentFn, SideEffectFn, call_agent, diff_text, read_required
 
 ROOT = Path(__file__).resolve().parents[1]
 SCANNER_TIMEOUT = 300
@@ -50,6 +50,7 @@ def run_review(
     *,
     scanner_runner: SideEffectFn | None = None,
     diff_fn=None,
+    repo_root: Path = ROOT,
 ) -> ReviewResult:
     """Run the deterministic scanners and the two independent read-only agents."""
     change_id = change_id.upper()
@@ -71,17 +72,29 @@ def run_review(
     plan = read_required(folder, "03-implementation-plan.md")
     verification = read_required(folder, verification_file)
 
-    scanner_results = (scanner_runner or run_scanners)(ROOT)
+    scanner_results = (scanner_runner or run_scanners)(repo_root)
     for filename, content in scanner_results.items():
         run_state.write_evidence(folder, filename, content)
     diff = (diff_fn or _git_diff_text)()
 
     index = findings.load_findings(folder)
     recheck = findings.authorized(index) if is_re_review else []
+
+    # Scanner failures and changes outside the plan are facts, not opinions: they become
+    # findings without asking a model, and they keep blocking the review until decided.
+    candidates = deterministic_findings.scanner_candidates(
+        folder
+    ) + deterministic_findings.scope_candidates(folder, repo_root)
+    deterministic_findings.sync_findings(index, candidates, review_round)
     context = _ReviewContext(change_request, plan, diff, verification, index, recheck)
 
-    review_report = reviewer(context.prompt("reviewer"), {})
-    security_report = security(context.prompt("security", scanner_results), {})
+    stage = f"review round {review_round}"
+    review_report = call_agent(
+        reviewer, f"reviewer ({stage})", context.prompt("reviewer"), {}, folder
+    )
+    security_report = call_agent(
+        security, f"security ({stage})", context.prompt("security", scanner_results), {}, folder
+    )
     _save_reports(folder, is_re_review, review_report, security_report, review_round)
 
     _update_findings(folder, index, recheck, review_report, security_report, review_round)
@@ -231,7 +244,7 @@ def run_scanners(repo_root: Path = ROOT) -> dict[str, str]:
         "07a-semgrep.txt": _run_scanner(
             repo_root,
             "semgrep",
-            ["semgrep", "scan", "--config", "auto", "--json"],
+            ["semgrep", "scan", "--config", "p/python", "--metrics", "off", "--json"],
         ),
         "07b-pip-audit.txt": _run_scanner(
             repo_root,

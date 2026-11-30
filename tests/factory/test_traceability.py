@@ -5,7 +5,7 @@ import textwrap
 
 import pytest
 
-from factory_app import findings, run_state, traceability
+from factory_app import findings, run_state, tasks, traceability
 
 CR_TEXT = """# CR-001 - Event Waitlist
 
@@ -211,8 +211,10 @@ def test_missing_scanner_evidence_is_reported_as_not_run(repo, run_folder):
 # --- the recommendation (a suggestion for the human, never a decision) -----------------------
 
 
-def data_with(uncovered=(), scanners=None):
+def data_with(uncovered=(), scanners=None, tasks=("TASK-01",), task_problems=()):
     return {
+        "tasks": [{"id": task_id} for task_id in tasks],
+        "task_problems": list(task_problems),
         "uncovered_acceptance_criteria": list(uncovered),
         "scanners": scanners or {"semgrep": "PASS", "pip-audit": "PASS", "secret-scan": "PASS"},
     }
@@ -242,3 +244,66 @@ def test_skipped_or_missing_scanners_are_caveats_the_release_manager_must_see():
 
     assert result["recommendation"] == "READY"
     assert len(result["caveats"]) == 2 and "semgrep" in result["caveats"][0]
+
+
+def test_a_plan_without_structured_tasks_is_a_caveat_not_a_blocker():
+    result = traceability.recommend("PASS", data_with(tasks=()))
+
+    assert result["recommendation"] == "READY"
+    assert len(result["caveats"]) == 1 and "TASK lines" in result["caveats"][0]
+
+
+def test_skipped_task_lines_are_a_caveat():
+    result = traceability.recommend("PASS", data_with(task_problems=["line 3: bad"]))
+
+    assert result["caveats"] == ["1 malformed TASK line(s) were skipped"]
+
+
+# --- tasks: criterion -> task -> code -----------------------------------------------------
+
+
+def declare_tasks(run_folder, text):
+    tasks.save_tasks(run_folder, tasks.parse_tasks(text))
+
+
+def test_each_criterion_is_linked_to_its_tasks_and_the_code_they_changed(repo, run_folder):
+    declare_tasks(
+        run_folder,
+        "TASK | TASK-01 | AC-CR001.1 | campusflow/service.py | Active below capacity\n"
+        "TASK | TASK-02 | AC-CR001.2, AC-CR001.3 | campusflow/waitlist.py | Waitlist",
+    )
+    (repo / "campusflow" / "service.py").write_text("X = 2\n", encoding="utf-8")
+    (repo / "campusflow" / "waitlist.py").write_text("W = 1\n", encoding="utf-8")
+    (repo / "campusflow" / "surprise.py").write_text("S = 1\n", encoding="utf-8")
+
+    data = traceability.build_traceability("CR-001", run_folder, repo)
+
+    by_id = {c["id"]: c for c in data["acceptance_criteria"]}
+    assert by_id["AC-CR001.1"]["tasks"] == ["TASK-01"]
+    assert by_id["AC-CR001.1"]["code"] == ["campusflow/service.py"]
+    assert by_id["AC-CR001.3"]["tasks"] == ["TASK-02"]
+    assert by_id["AC-CR001.3"]["code"] == ["campusflow/waitlist.py"]
+    assert data["unplanned_files"] == ["campusflow/surprise.py"]
+    assert data["tasks"][1]["changed_files"] == ["campusflow/waitlist.py"]
+
+
+def test_the_markdown_shows_tasks_code_and_unplanned_files(repo, run_folder):
+    declare_tasks(run_folder, "TASK | TASK-01 | AC-CR001.1 | campusflow/service.py | Active")
+    (repo / "campusflow" / "service.py").write_text("X = 2\n", encoding="utf-8")
+    (repo / "campusflow" / "surprise.py").write_text("S = 1\n", encoding="utf-8")
+
+    markdown = traceability.render_traceability(
+        traceability.build_traceability("CR-001", run_folder, repo)
+    )
+
+    assert "| AC | Criterion | Tasks | Code | Tests | Findings |" in markdown
+    assert "TASK-01 Active" in markdown and "`campusflow/service.py`" in markdown
+    assert "campusflow/surprise.py" in markdown and "SCOPE" in markdown
+
+
+def test_without_tasks_the_markdown_says_so(repo, run_folder):
+    markdown = traceability.render_traceability(
+        traceability.build_traceability("CR-001", run_folder, repo)
+    )
+
+    assert "declared no structured tasks" in markdown

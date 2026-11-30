@@ -1,6 +1,6 @@
 """Calls one ADK agent and returns its final text.
 
-This is the only place where the planning runner touches a real model. Every call uses a
+This is the only place where the runners touch a real model. Every call uses a
 brand-new session, so agents never share conversation history: each one only sees the
 prompt and the session state it is given.
 """
@@ -13,6 +13,7 @@ from google.adk.agents.llm_agent import LlmAgent
 from google.adk.runners import InMemoryRunner
 from google.genai import types
 
+from . import cassette
 from .retry import call_with_retries
 
 APP_NAME = "factory_app"
@@ -20,12 +21,17 @@ USER_ID = "factory"
 
 
 def make_agent_fn(agent: LlmAgent):
-    """Wrap an ADK agent as ``fn(prompt, session_state) -> text`` with retries on 429/503."""
+    """Wrap an ADK agent as ``fn(prompt, session_state) -> text``.
 
-    def ask(prompt: str, state: dict) -> str:
+    The real call retries on 429/503. It is wrapped by ``cassette.wrap_agent``, so by default
+    it is refused until ``FACTORY_ALLOW_LIVE=1`` (Gemini costs money), and it can also record
+    its answers or replay recorded ones for free (``FACTORY_AGENT_MODE``).
+    """
+
+    def live(prompt: str, state: dict) -> str:
         return call_with_retries(lambda: asyncio.run(_ask_once(agent, prompt, state)))
 
-    return ask
+    return cassette.wrap_agent(agent.name, live)
 
 
 async def _ask_once(agent: LlmAgent, prompt: str, state: dict) -> str:

@@ -27,7 +27,12 @@ SEVERITIES = ("MUST_FIX", "SHOULD_FIX", "OPTIONAL")
 DECISIONS = ("ACCEPTED", "REJECTED", "MODIFIED", "DEFERRED")
 AUTHORIZES_FIX = ("ACCEPTED", "MODIFIED")  # the only decisions that let the Coder act
 VERDICTS = ("RESOLVED", "NOT_RESOLVED")
-ID_PREFIXES = {"reviewer": "RF", "security": "SEC"}  # keeps ids unique across the two agents
+ID_PREFIXES = {  # a prefix per source keeps ids unique across agents and checks
+    "reviewer": "RF",
+    "security": "SEC",
+    "scanner": "SCAN",  # deterministic: see deterministic_findings.py
+    "scope": "SCOPE",
+}
 
 NONE_MARKER = re.compile(r"^FINDINGS:\s*NONE\b", re.IGNORECASE)
 FINDING_LINE = re.compile(r"^FINDING\s*\|", re.IGNORECASE)
@@ -64,7 +69,7 @@ def parse_report(
     none_declared = False
 
     for number, raw in enumerate(text.splitlines(), start=1):
-        line = _clean(raw)
+        line = clean_line(raw)
         if NONE_MARKER.match(line):
             none_declared = True
         elif FINDING_LINE.match(line):
@@ -96,7 +101,7 @@ def parse_report(
     return ParsedReport(new_findings, rechecks)
 
 
-def _clean(raw: str) -> str:
+def clean_line(raw: str) -> str:
     """Drop the bullets, quotes and backticks a model likes to put around a line."""
     return re.sub(r"^[\s>*`-]+", "", raw).rstrip("` \t")
 

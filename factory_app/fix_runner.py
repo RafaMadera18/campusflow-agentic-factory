@@ -27,6 +27,7 @@ from .run_state import (
 from .runner_common import (
     AgentFn,
     SideEffectFn,
+    call_agent,
     data_block,
     diff_text,
     failure_block,
@@ -95,7 +96,8 @@ def run_fix(
         attempts += 1
 
         prompt = _fix_prompt(change_id, change_request, to_fix, diff_text(diff_fn), failure)
-        report = coder(prompt, {"implementation_plan": plan})
+        state = {"implementation_plan": plan}
+        report = call_agent(coder, "fix_coder", prompt, state, folder)
         run_state.write_evidence(folder, FIX_REPORT_FILE, report)
 
         gate = verifier()

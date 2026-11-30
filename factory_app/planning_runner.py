@@ -16,7 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import run_state
+from . import run_state, tasks
 from .run_state import (
     AWAITING_CLARIFICATION,
     AWAITING_PLAN_APPROVAL,
@@ -26,6 +26,7 @@ from .run_state import (
     RUNS_DIR,
     RunStateError,
 )
+from .runner_common import call_agent
 
 __all__ = ["PlanningResult", "RunStateError", "parse_recommendation", "run_planning"]
 
@@ -90,7 +91,8 @@ def _run_intake_stage(change_id: str, intake: AgentFn, runs_dir: Path) -> None:
     folder = run_state.run_folder(change_id, runs_dir)
     prompt = _intake_prompt(change_id, folder)
 
-    report = intake(prompt, {})  # fresh session: Intake sees only the prompt
+    # Fresh session: Intake sees only the prompt.
+    report = call_agent(intake, "intake", prompt, {}, folder)
     run_state.write_evidence(folder, INTAKE_REPORT_FILE, report)
 
     if parse_recommendation(report) == PROCEED:
@@ -106,8 +108,9 @@ def _run_planner_stage(change_id: str, planner: AgentFn, runs_dir: Path) -> None
     prompt = _planner_prompt(change_id, folder)
 
     # The planner runs in its own session and receives the saved intake report as state.
-    plan = planner(prompt, {"intake_report": intake_report})
+    plan = call_agent(planner, "planner", prompt, {"intake_report": intake_report}, folder)
     run_state.write_evidence(folder, PLAN_FILE, plan)
+    tasks.save_tasks(folder, tasks.parse_tasks(plan))  # TASK lines; a gap is reported later
 
     _move(change_id, AWAITING_PLAN_APPROVAL, "plan written, waiting for a human", runs_dir)
 

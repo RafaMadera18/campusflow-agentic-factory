@@ -36,6 +36,7 @@ from .run_state import (
 from .runner_common import (
     AgentFn,
     SideEffectFn,
+    call_agent,
     data_block,
     diff_text,
     failure_block,
@@ -108,16 +109,14 @@ def run_coding(
         diff = diff_text(diff_fn)
 
         attempts += 1
-        report = coder(_coder_prompt(change_id, change_request, diff, failure), {
-            "implementation_plan": plan,
-        })
+        coder_prompt = _coder_prompt(change_id, change_request, diff, failure)
+        report = call_agent(coder, "coder", coder_prompt, {"implementation_plan": plan}, folder)
         run_state.write_evidence(folder, CODER_REPORT_FILE, report)
         move(change_id, CODING_COMPLETE, f"coder iteration {attempts}", runs_dir)
 
-        analysis = tester(_tester_prompt(change_id, change_request, diff), {
-            "implementation_plan": plan,
-            "coder_report": report,
-        })
+        tester_prompt = _tester_prompt(change_id, change_request, diff)
+        tester_state = {"implementation_plan": plan, "coder_report": report}
+        analysis = call_agent(tester, "test_analyst", tester_prompt, tester_state, folder)
         run_state.write_evidence(folder, TEST_ANALYSIS_FILE, analysis)
 
         gate = verifier()

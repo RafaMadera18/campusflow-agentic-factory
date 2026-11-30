@@ -21,6 +21,8 @@ runs/CR-001/
   08-review-report.md              Reviewer agent (first review)
   09-security-report.md            Security agent (first review)
   findings.json                    every finding, its human decision and its resolution
+  tasks.json                       structured tasks of the plan (TASK-nn -> criteria -> files)
+  context-manifest.json            what every agent was given and read (names and sizes)
   10-human-review-decisions.json   Gate 2: the log of every human decision on the findings
   11-fix-report.md                 Coder agent, only if a human authorized fixes
   12-re-verification.txt           verification after the fix

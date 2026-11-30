@@ -186,3 +186,29 @@ def test_the_release_manager_decides_even_against_the_recommendation(
     )
 
     assert run_state.load_state("CR-001", runs_dir)["status"] == expected
+
+
+def test_the_summary_shows_what_context_each_agent_was_given(runs_dir, tmp_path, repo):
+    from factory_app import context_manifest
+
+    folder = create_ready_run(runs_dir, tmp_path)
+    cover(repo, "ac_cr001_1_active", "ac_cr001_2_waitlisted")
+    context_manifest.record_call(
+        folder, "coder", "Do it.\n<git_diff>\n+WAITLIST = True\n</git_diff>", {}, [], []
+    )
+
+    consolidate(runs_dir, repo)
+
+    summary = (folder / "14-evidence-summary.md").read_text(encoding="utf-8")
+    assert "## Context given to the agents" in summary and "git_diff" in summary
+
+
+def test_a_run_without_a_manifest_has_no_context_section(runs_dir, tmp_path, repo):
+    folder = create_ready_run(runs_dir, tmp_path)
+    cover(repo, "ac_cr001_1_active", "ac_cr001_2_waitlisted")
+
+    consolidate(runs_dir, repo)
+
+    assert "Context given to the agents" not in (
+        (folder / "14-evidence-summary.md").read_text(encoding="utf-8")
+    )

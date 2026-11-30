@@ -33,6 +33,13 @@ Use the intake report and repository context to propose an implementation plan.
 Include scope, requirements/AC, likely files, tests, architecture constraints,
 security considerations, verification commands, assumptions/open questions.
 If ambiguity remains, STOP and request human clarification. Do not write code.
+
+End the plan with one machine-readable line per task, because the factory builds the
+traceability and checks the scope of the change from them:
+TASK | TASK-01 | AC-CR001.1, AC-CR001.2 | campusflow/service.py, tests/test_x.py | summary
+List every acceptance criterion the task covers and every file it will change (a directory
+such as campusflow/ also works). Number tasks TASK-01, TASK-02... Files that no task lists
+will be flagged as out of scope during the review.
 """
 
 CODER_INSTRUCTION = COMMON_RULES + """

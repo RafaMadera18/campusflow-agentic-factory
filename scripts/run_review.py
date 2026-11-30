@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))  # lets `python scripts/run_review.py` import fact
 
 from dotenv import load_dotenv  # noqa: E402
 
-from factory_app import findings, run_state  # noqa: E402
+from factory_app import cassette, findings, run_state  # noqa: E402
 from factory_app.adk_runtime import make_agent_fn  # noqa: E402
 from factory_app.agents import reviewer_agent, security_agent  # noqa: E402
 from factory_app.review_runner import run_review  # noqa: E402
@@ -36,10 +36,11 @@ def main() -> None:
             make_agent_fn(reviewer_agent),
             make_agent_fn(security_agent),
         )
-    except run_state.RunStateError as error:
+    except (run_state.RunStateError, cassette.CassetteError) as error:
         raise SystemExit(str(error)) from error
 
     print(f"{result.change_id}: {result.status} (review round {result.review_round})")
+    print(cassette.summary_line())
     waiting = findings.undecided(findings.load_findings(run_state.run_folder(change_id)))
     if not waiting:
         print(
