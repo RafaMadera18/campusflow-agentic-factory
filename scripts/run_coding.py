@@ -22,8 +22,8 @@ from factory_app.agents import coder_agent, test_analyst_agent  # noqa: E402
 from factory_app.coding_runner import MAX_FIX_ATTEMPTS, run_coding  # noqa: E402
 
 PASSED_NEXT = (
-    "Deterministic verification passed (07-verification.txt). Next milestone: the "
-    "independent Reviewer + Security stage, still to be wired. Evidence so far in runs/{cr}/"
+    "Deterministic verification passed (07-verification.txt). Next: the independent review with "
+    "python scripts/run_review.py {cr}. Evidence so far in runs/{cr}/"
 )
 
 

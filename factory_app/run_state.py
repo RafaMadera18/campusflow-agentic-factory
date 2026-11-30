@@ -14,9 +14,12 @@ from __future__ import annotations
 
 import json
 import shutil
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+
+from . import findings
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNS_DIR = ROOT / "runs"
@@ -38,11 +41,17 @@ CODING_COMPLETE = "CODING_COMPLETE"  # Coder + Test Analyst finished one iterati
 VERIFICATION_PASSED = "VERIFICATION_PASSED"  # deterministic gate is green; review comes next
 VERIFICATION_FAILED = "VERIFICATION_FAILED"  # fix loop (<= MAX_FIX_ATTEMPTS) or stopped run
 
-# --- Review and release slices ---------------------------------------------------------
-AWAITING_REVIEW_DECISIONS = "AWAITING_REVIEW_DECISIONS"
-EVIDENCE_CONSOLIDATED = "EVIDENCE_CONSOLIDATED"
-AWAITING_RELEASE_DECISION = "AWAITING_RELEASE_DECISION"
-READY_FOR_HUMAN_MERGE = "READY_FOR_HUMAN_MERGE"
+# --- Review slice ----------------------------------------------------------------------
+AWAITING_REVIEW_DECISIONS = "AWAITING_REVIEW_DECISIONS"  # gate: a human decides each finding
+FIX_REQUIRED = "FIX_REQUIRED"  # a human authorized fixes; the Coder may touch only those
+FIX_VERIFICATION_PASSED = "FIX_VERIFICATION_PASSED"  # fix is green; re-review comes next
+FIX_VERIFICATION_FAILED = "FIX_VERIFICATION_FAILED"  # fix loop spent; a human intervenes
+READY_TO_CONSOLIDATE = "READY_TO_CONSOLIDATE"  # review closed; evidence can be consolidated
+
+# --- Release slice ---------------------------------------------------------------------
+AWAITING_RELEASE_DECISION = "AWAITING_RELEASE_DECISION"  # gate: the Release Manager decides
+READY_FOR_HUMAN_MERGE = "READY_FOR_HUMAN_MERGE"  # the most the factory ever reaches
+NOT_READY = "NOT_READY"  # a human rejected the change at the review or release gate
 
 # --- Human gates ---------------------------------------------------------------------
 DECISIONS = ("APPROVED", "MODIFIED", "REJECTED", "DEFERRED")
@@ -57,10 +66,25 @@ class GateRule:
     allowed_roles: tuple[str, ...]
     evidence_file: str
     status_after: dict[str, str]  # decision -> new status; a missing decision keeps the status
+    allowed_decisions: tuple[str, ...] = DECISIONS
+    # The evidence file is a log that grows (one entry per decision) instead of being archived.
+    keep_log: bool = False
+    # Checked before an APPROVED decision; returns why the gate cannot close yet, or None.
+    approval_blocker: Callable[[Path], str | None] | None = None
 
 
-# Only the gates of the planning slice are wired. `review` and `release` come with the
-# Reviewer/Security and release milestones; accepting them now would create fake evidence.
+def _review_blocker(folder: Path) -> str | None:
+    """The review can only be approved when no finding is waiting for a human."""
+    index = findings.load_findings(folder)
+    waiting = [f["id"] for f in findings.undecided(index)]
+    if waiting:
+        return f"findings without a decision: {waiting}. Decide each one first"
+    pending_fixes = [f["id"] for f in findings.authorized(index)]
+    if pending_fixes:
+        return f"authorized fixes are not re-reviewed yet: {pending_fixes}"
+    return None
+
+
 GATE_RULES = {
     "requirements": GateRule(
         required_status=AWAITING_CLARIFICATION,
@@ -82,29 +106,26 @@ GATE_RULES = {
             "REJECTED": PLAN_REJECTED,
         },
     ),
+    # Each finding is decided on its own (record_finding_decision). This gate decision closes
+    # the whole review once no finding is waiting, or rejects the change as a whole.
     "review": GateRule(
         required_status=AWAITING_REVIEW_DECISIONS,
         allowed_roles=("reviewer",),
         evidence_file="10-human-review-decisions.json",
-        status_after={
-            "APPROVED": EVIDENCE_CONSOLIDATED,
-            "MODIFIED": CODING_COMPLETE,
-            "REJECTED": CODING_COMPLETE,
-            "DEFERRED": AWAITING_REVIEW_DECISIONS,
-        },
+        status_after={"APPROVED": READY_TO_CONSOLIDATE, "REJECTED": NOT_READY},
+        allowed_decisions=("APPROVED", "REJECTED", "DEFERRED"),
+        keep_log=True,
+        approval_blocker=_review_blocker,
     ),
     "release": GateRule(
         required_status=AWAITING_RELEASE_DECISION,
         allowed_roles=("release_manager",),
         evidence_file="15-release-decision.json",
-        status_after={
-            "APPROVED": READY_FOR_HUMAN_MERGE,
-            "MODIFIED": AWAITING_RELEASE_DECISION,
-            "REJECTED": AWAITING_RELEASE_DECISION,
-            "DEFERRED": AWAITING_RELEASE_DECISION,
-        },
+        status_after={"APPROVED": READY_FOR_HUMAN_MERGE, "REJECTED": NOT_READY},
     ),
 }
+REVIEW_ROLES = GATE_RULES["review"].allowed_roles
+REVIEW_LOG_FILE = GATE_RULES["review"].evidence_file
 
 
 # --- Errors --------------------------------------------------------------------------
@@ -227,6 +248,11 @@ def record_decision(
     rule = _rule_for(gate)
     if decision not in DECISIONS:
         raise GateError(f"Invalid decision {decision!r}. Use one of {list(DECISIONS)}")
+    if decision not in rule.allowed_decisions:
+        raise GateError(
+            f"decision {decision!r} is not allowed on gate {gate!r}; "
+            f"use one of {list(rule.allowed_decisions)}"
+        )
     if not reason.strip():
         raise GateError("A human decision needs a reason")
     if not decided_by.strip():
@@ -242,23 +268,100 @@ def record_decision(
             f"gate {gate!r} can only be decided when the run is {rule.required_status} "
             f"(currently {state['status']})"
         )
+    folder = run_folder(change_id, runs_dir)
+    if decision == "APPROVED" and rule.approval_blocker is not None:
+        blocker = rule.approval_blocker(folder)
+        if blocker:
+            raise GateError(f"gate {gate!r} cannot be approved yet: {blocker}")
 
     evidence = {
         "change_id": state["change_id"],
         "gate": gate,
+        "finding_id": None,  # only meaningful in the review log, where findings have their own
         "decision": decision,
         "reason": reason.strip(),
         "decided_by": decided_by.strip(),
         "role": role,
         "recorded_at": _now(),
     }
-    folder = run_folder(change_id, runs_dir)
-    path = write_evidence(folder, rule.evidence_file, json.dumps(evidence, indent=2))
+    if rule.keep_log:
+        path = _append_to_log(folder, rule.evidence_file, evidence)
+    else:
+        evidence.pop("finding_id")
+        path = write_evidence(folder, rule.evidence_file, json.dumps(evidence, indent=2))
 
     state["human_gates"][gate] = decision
     new_status = rule.status_after.get(decision, state["status"])
     transition(state, new_status, f"{gate} gate: {decision} by {decided_by.strip()} ({role})")
     save_state(change_id, state, runs_dir)
+    return path
+
+
+def record_finding_decision(
+    change_id: str,
+    finding_id: str,
+    decision: str,
+    reason: str,
+    *,
+    decided_by: str,
+    role: str,
+    runs_dir: Path = RUNS_DIR,
+) -> str:
+    """Record a human decision (ACCEPTED / REJECTED / MODIFIED / DEFERRED) on ONE finding.
+
+    Returns the new run status. Once every finding has a decision, the accepted or modified
+    ones authorize the Coder to fix exactly those (FIX_REQUIRED). When nothing is
+    authorized, the reviewer closes the review with the gate decision (``record_decision``).
+    """
+    if role not in REVIEW_ROLES:
+        raise GateError(
+            f"finding decisions cannot be made by role {role!r}; allowed: {list(REVIEW_ROLES)}"
+        )
+    state = load_state(change_id, runs_dir)
+    if state["status"] != AWAITING_REVIEW_DECISIONS:
+        raise GateError(
+            f"findings can only be decided when the run is {AWAITING_REVIEW_DECISIONS} "
+            f"(currently {state['status']})"
+        )
+
+    folder = run_folder(change_id, runs_dir)
+    index = findings.load_findings(folder)
+    try:
+        record = findings.set_decision(
+            index, finding_id, decision, reason, decided_by=decided_by, role=role
+        )
+    except findings.FindingsError as error:
+        raise GateError(str(error)) from error
+    findings.save_findings(folder, index)
+
+    entry = {
+        "change_id": state["change_id"],
+        "gate": "review",
+        "finding_id": finding_id,
+        **record["decision"],
+    }
+    _append_to_log(folder, REVIEW_LOG_FILE, entry)
+
+    note = f"finding {finding_id}: {decision} by {decided_by.strip()} ({role})"
+    new_status = state["status"]
+    if not findings.undecided(index) and findings.authorized(index):
+        new_status = FIX_REQUIRED
+        state["human_gates"]["review"] = "FIXES_AUTHORIZED"
+        note += f"; fixes authorized for {[f['id'] for f in findings.authorized(index)]}"
+    transition(state, new_status, note)
+    save_state(change_id, state, runs_dir)
+    return new_status
+
+
+def _append_to_log(folder: Path, filename: str, entry: dict) -> Path:
+    """Add one decision to a log file that keeps every decision ever recorded."""
+    path = folder / filename
+    if path.is_file():
+        log = json.loads(path.read_text(encoding="utf-8"))
+    else:
+        log = {"change_id": entry["change_id"], "decisions": []}
+    log["decisions"].append(entry)
+    path.write_text(json.dumps(log, indent=2), encoding="utf-8")
     return path
 
 

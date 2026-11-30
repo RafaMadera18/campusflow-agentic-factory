@@ -242,3 +242,20 @@ def test_review_tools_keep_every_other_restriction(repo):
     assert tools.read_review_file(".git/config")["ok"] is False
     assert tools.read_review_file("../outside.py")["ok"] is False
     assert tools.read_review_file("factory_app/tools.py")["ok"] is False
+
+
+def test_git_diff_never_shows_run_evidence_or_docs_to_a_reviewer(repo):
+    # runs/ holds the Coder's own report; it must not reach the reviewers through the diff.
+    run = repo / "runs" / "CR-001"
+    run.mkdir(parents=True)
+    (run / "05-coder-report.md").write_text("CODER SAYS: all perfect", encoding="utf-8")
+    (repo / "docs" / "NOTES.md").write_text("an untracked doc", encoding="utf-8")
+    (repo / "campusflow").mkdir()
+    (repo / "campusflow" / "waitlist.py").write_text("WAITLIST = True\n", encoding="utf-8")
+
+    outcome = tools.get_git_diff()
+
+    assert outcome["ok"] is True
+    assert "waitlist.py" in outcome["diff"]
+    assert "CODER SAYS" not in outcome["diff"] and "05-coder-report" not in outcome["status"]
+    assert "NOTES.md" not in outcome["diff"] and "NOTES.md" not in outcome["status"]

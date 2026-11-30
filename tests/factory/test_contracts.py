@@ -58,3 +58,21 @@ def test_reviewer_and_security_are_read_only_and_cannot_read_run_evidence():
 def test_planning_agents_cannot_write_anything():
     for agent in (agents.intake_agent, agents.planner_agent):
         assert not any(name.startswith("write") for name in _tool_names(agent))
+
+
+def test_review_agents_are_told_the_finding_format_the_factory_reads():
+    from factory_app import prompts
+
+    for instruction, finding_id in (
+        (prompts.REVIEWER_INSTRUCTION, "RF-01"),
+        (prompts.SECURITY_INSTRUCTION, "SEC-01"),
+    ):
+        assert f"FINDING | {finding_id} | MUST_FIX" in instruction
+        assert "FINDINGS: NONE" in instruction and "RECHECK" in instruction
+
+
+def test_the_coder_is_told_to_cite_acceptance_criteria_in_test_names():
+    from factory_app import prompts
+
+    assert "test_ac_cr001_2" in prompts.CODER_INSTRUCTION
+    assert "acceptance criterion id" in prompts.TEST_ANALYST_INSTRUCTION

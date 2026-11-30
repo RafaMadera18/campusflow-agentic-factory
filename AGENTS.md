@@ -54,18 +54,20 @@ and schema live in `docs/ARCHITECTURE.md`:
 ```text
 INTAKE_PENDING -> AWAITING_CLARIFICATION | INTAKE_COMPLETE -> AWAITING_PLAN_APPROVAL
 -> PLAN_APPROVED -> CODING_COMPLETE -> VERIFICATION_PASSED | VERIFICATION_FAILED
--> (Bloque 3) AWAITING_REVIEW_DECISIONS -> EVIDENCE_CONSOLIDATED
--> (Bloque 4) AWAITING_RELEASE_DECISION -> READY_FOR_HUMAN_MERGE
+-> AWAITING_REVIEW_DECISIONS -> (a human decides each finding) -> FIX_REQUIRED
+   -> FIX_VERIFICATION_PASSED -> (re-review) -> AWAITING_REVIEW_DECISIONS
+-> READY_TO_CONSOLIDATE -> AWAITING_RELEASE_DECISION -> READY_FOR_HUMAN_MERGE | NOT_READY
 ```
 
 | Role | Gate | Decisions | Evidence |
 |---|---|---|---|
 | `product_owner` | `requirements` | `APPROVED`, `MODIFIED`, `REJECTED` | `02-human-requirement-decision.json` |
 | `tech_lead` / `product_owner` | `plan` | `APPROVED`, `MODIFIED`, `REJECTED` | `04-human-plan-approval.json` |
-| `reviewer` | `review` | `APPROVED`, `MODIFIED`, `REJECTED`, `DEFERRED` | `10-human-review-decisions.json` |
-| `release_manager` | `release` | `APPROVED`, `MODIFIED`, `REJECTED`, `DEFERRED` | `15-release-decision.json` |
+| `reviewer` | `review` | per finding: `ACCEPTED`, `REJECTED`, `MODIFIED`, `DEFERRED`; gate: `APPROVED`, `REJECTED` | `10-human-review-decisions.json` |
+| `release_manager` | `release` | `APPROVED`, `REJECTED` (`NOT_READY`), `MODIFIED`, `DEFERRED` | `15-release-decision.json` |
 
-Only `scripts/approve_gate.py` records a decision (person, role and reason are mandatory).
+Only `scripts/approve_gate.py` and `scripts/decide_finding.py` record a decision (person, role
+and reason are mandatory).
 Agents never approve, and a stage refuses to start until its gate is `APPROVED`.
 
 ## Agent contracts
