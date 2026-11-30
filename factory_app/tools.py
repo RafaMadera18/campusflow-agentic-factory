@@ -17,6 +17,21 @@ MAX_TEXT_CHARS = 40_000
 UNTRACKED_LIMIT = 50
 BINARY_SUFFIXES = {".db", ".png", ".jpg", ".jpeg", ".zip", ".pdf", ".pyc"}
 BRANCH_PATTERN = re.compile(r"^CR-\d{3,4}$")
+
+
+# What the agents' tools did during the current agent call. The factory reads and clears
+# these around every call: they feed the context manifest (what each agent actually read)
+# and the cassettes (which files a recorded Coder wrote, so a replay can recreate them).
+READ_LOG: list[dict] = []
+WRITE_LOG: list[dict] = []
+
+
+def drain_logs() -> tuple[list[dict], list[dict]]:
+    """Return (reads, writes) done by the tools since the last drain, and clear both logs."""
+    reads, writes = list(READ_LOG), list(WRITE_LOG)
+    READ_LOG.clear()
+    WRITE_LOG.clear()
+    return reads, writes
 EVIDENCE_FILENAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.(md|json|txt)$")
 
 
@@ -74,6 +89,7 @@ def _read_file(relative_path: str, roots: set[str]) -> dict:
     text = path.read_text(encoding="utf-8")
     if len(text) > MAX_TEXT_CHARS:
         text = text[:MAX_TEXT_CHARS] + "\n...[TRUNCATED]..."
+    READ_LOG.append({"path": rel.as_posix(), "chars": len(text)})
     return {"ok": True, "path": rel.as_posix(), "content": text}
 
 
@@ -134,14 +150,21 @@ def _write_scoped_file(relative_path: str, content: str, allowed_roots: set[str]
     return {"ok": True, "path": rel.as_posix()}
 
 
+def _logged_write(tool: str, relative_path: str, content: str, allowed_roots: set[str]) -> dict:
+    outcome = _write_scoped_file(relative_path, content, allowed_roots)
+    if outcome["ok"]:
+        WRITE_LOG.append({"tool": tool, "path": outcome["path"], "content": content})
+    return outcome
+
+
 def write_coder_file(relative_path: str, content: str) -> dict:
     """Coda write tool: only ``campusflow/`` and ``tests/``. Everything else is refused."""
-    return _write_scoped_file(relative_path, content, CODER_WRITE_ROOTS)
+    return _logged_write("write_coder_file", relative_path, content, CODER_WRITE_ROOTS)
 
 
 def write_test_file(relative_path: str, content: str) -> dict:
     """Test Analyst write tool: only ``tests/``. It can never touch the product code."""
-    return _write_scoped_file(relative_path, content, TESTER_WRITE_ROOTS)
+    return _logged_write("write_test_file", relative_path, content, TESTER_WRITE_ROOTS)
 
 
 def _git(*args: str) -> subprocess.CompletedProcess[str]:

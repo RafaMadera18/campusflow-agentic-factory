@@ -154,19 +154,44 @@ Additional contract rules enforced in code:
 - The evidence summary ends with a READY / NOT READY *recommendation* derived from facts
   (verification, uncovered criteria, failing scanners). It is advice: the Release Manager
   decides.
+- Real model calls are opt-in. Every agent call goes through `factory_app/cassette.py`: by
+  default it is refused unless `FACTORY_ALLOW_LIVE=1`, because the Gemini key costs money. A
+  run can be recorded once (`FACTORY_AGENT_MODE=record`) and replayed for free
+  (`FACTORY_AGENT_MODE=replay`); the scripts print how many Gemini sessions a run used. See
+  `cassettes/README.md`.
+- Context engineering has evidence: for every agent call the runner records the sections of
+  the prompt, the session state and the files the agent read or wrote, by name and size, in
+  `runs/<CR-ID>/context-manifest.json` (`scripts/show_context.py`).
+- The Planner ends its plan with `TASK | TASK-01 | AC-... | files | summary` lines, saved as
+  `tasks.json`. They give the traceability its Task -> Code link and define the scope of the
+  change. A plan without them is still valid; the gap is reported as a caveat.
+- Some findings are not opinions. Scanner failures (secrets, Semgrep, pip-audit) and product
+  files changed that no task declares become findings by themselves (`SCAN-nn`, `SCOPE-nn`,
+  `factory_app/deterministic_findings.py`). They go through the same human decision, block
+  closing the review, and are closed automatically when a re-run of the check no longer
+  reports them.
+- The factory is evaluated too (`evals/`, `scripts/run_evals.py`): eight scenarios with
+  scripted agents and the real runners and gates, plus a comparison between two results. Each
+  scenario is tested to be able to fail.
 
 ## Known gaps
 
 Open work, so nobody mistakes these pieces for finished:
 
-- Semgrep cannot run on native Windows (the package is not installed there), so on a Windows
-  machine the SAST scan is recorded as `SKIPPED` and the evidence summary shows it as a
-  caveat. The CI workflow does not run the scanners yet either.
-- Traceability maps each acceptance criterion to the tests that cite it, but the code files
-  are listed per run, not per criterion; mapping code to criteria needs the plan or a model.
+- Nothing has run end to end with the real model yet. The `FINDING`, `RECHECK` and `TASK` line
+  formats, the acceptance-criterion test names and the Coder's use of its write tool are only
+  tested with scripted agents. A malformed report stops the run with a message and keeps the
+  raw text; a plan without `TASK` lines only produces a caveat.
+- Semgrep cannot run on native Windows (the package is not installed there), so locally the
+  SAST scan is `SKIPPED` and the evidence summary shows it as a caveat. CI runs Semgrep and
+  pip-audit on Linux but without blocking, and that workflow has not been seen running yet; the
+  secret scan does block.
 - A test can cite a criterion without really covering it. The weakened-tests guard is a static
   check as well. Independent review and the human gates remain the judgement layer.
 - The fix runner uses the Coder only (the Test Analyst does not run again after a fix).
 - There is no cap on the number of review rounds: each round needs a human decision, and the
   human is the bound.
-- The agent evaluation cases (E01-E06) are not built yet.
+- The evaluation of what Gemini writes (`agents-cli eval run`, with the cases in `tests/eval/`)
+  has not been run; the deterministic suite evaluates the machinery around the model.
+- Replay matches identical prompts only, and recreates the files written by the Coder and the
+  Test Analyst, not other side effects.

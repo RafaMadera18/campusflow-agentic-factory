@@ -63,6 +63,19 @@ Run the starter eval dataset with:
 agents-cli eval run
 ```
 
+## Gemini costs money: calls are opt-in
+
+Scripts that call a model (`run_planning`, `run_coding`, `run_review`, `run_fix`, `adk run`)
+refuse to run unless you allow it, and print how many Gemini sessions a run used:
+
+```powershell
+$env:FACTORY_ALLOW_LIVE = "1"        # allow real Gemini calls in this terminal
+```
+
+To rehearse for free, record a run once (`FACTORY_AGENT_MODE=record`) and replay it
+(`FACTORY_AGENT_MODE=replay`): see `cassettes/README.md`. The tests never call a model, and
+`python scripts/run_evals.py` evaluates the factory itself at no cost (see `evals/README.md`).
+
 ## Start a factory run
 
 ```bash

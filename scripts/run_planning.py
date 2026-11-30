@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))  # lets `python scripts/run_planning.py` import fa
 
 from dotenv import load_dotenv  # noqa: E402
 
-from factory_app import run_state  # noqa: E402
+from factory_app import cassette, run_state  # noqa: E402
 from factory_app.adk_runtime import make_agent_fn  # noqa: E402
 from factory_app.agents import intake_agent, planner_agent  # noqa: E402
 from factory_app.planning_runner import run_planning  # noqa: E402
@@ -44,10 +44,11 @@ def main() -> None:
         result = run_planning(
             change_id, make_agent_fn(intake_agent), make_agent_fn(planner_agent)
         )
-    except run_state.RunStateError as error:
+    except (run_state.RunStateError, cassette.CassetteError) as error:
         raise SystemExit(str(error)) from error
 
     print(f"{result.change_id}: {result.status}")
+    print(cassette.summary_line())
     print(NEXT_STEP.get(result.status, "").format(cr=result.change_id))
 
 

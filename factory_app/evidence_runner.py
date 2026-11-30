@@ -11,7 +11,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import findings, run_state, traceability
+from . import context_manifest, findings, run_state, traceability
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -110,6 +110,10 @@ def _render_summary(folder: Path, state: dict, data: dict, advice: dict) -> str:
             f"{f['decision']['decided_by']} ({f['decision']['reason']})"
             for f in accepted_risks
         ]
+
+    if context_manifest.load(folder)["calls"]:
+        lines += ["", "## Context given to the agents", ""]
+        lines += [context_manifest.render(folder).rstrip()]
 
     lines += ["", "## Evidence files", ""]
     for filename in _evidence_listing(folder):

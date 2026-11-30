@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))  # lets `python scripts/run_coding.py` import fact
 
 from dotenv import load_dotenv  # noqa: E402
 
-from factory_app import run_state  # noqa: E402
+from factory_app import cassette, run_state  # noqa: E402
 from factory_app.adk_runtime import make_agent_fn  # noqa: E402
 from factory_app.agents import coder_agent, test_analyst_agent  # noqa: E402
 from factory_app.coding_runner import MAX_FIX_ATTEMPTS, run_coding  # noqa: E402
@@ -38,10 +38,11 @@ def main() -> None:
         result = run_coding(
             change_id, make_agent_fn(coder_agent), make_agent_fn(test_analyst_agent)
         )
-    except run_state.RunStateError as error:
+    except (run_state.RunStateError, cassette.CassetteError) as error:
         raise SystemExit(str(error)) from error
 
     print(f"{result.change_id}: {result.status} ({result.attempts} coder iteration(s))")
+    print(cassette.summary_line())
     if result.status == run_state.VERIFICATION_PASSED:
         print(PASSED_NEXT.format(cr=result.change_id))
         return

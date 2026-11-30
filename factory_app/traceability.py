@@ -19,7 +19,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from . import findings
+from . import findings, tasks
 
 AC_LINE = re.compile(r"\b(AC-[A-Za-z0-9]+(?:\.\d+)*)\s*:\s*(.+)")
 SCANNER_FILES = {
@@ -121,6 +121,8 @@ def build_traceability(change_id: str, folder: Path, repo_root: Path) -> dict:
     criteria = extract_acceptance_criteria(change_request)
     tests = find_tests_for(repo_root, [c["id"] for c in criteria])
     index = findings.load_findings(folder)
+    declared = tasks.load_tasks(folder)
+    changed = changed_files(repo_root)
 
     rows = []
     for criterion in criteria:
@@ -130,15 +132,54 @@ def build_traceability(change_id: str, folder: Path, repo_root: Path) -> dict:
             for f in index
             if pattern.search(_normalize(f"{f['title']} {f['evidence']}"))
         ]
-        rows.append({**criterion, "tests": tests[criterion["id"]], "findings": linked})
+        its_tasks = [t for t in declared if criterion["id"] in t["acceptance_criteria"]]
+        code = sorted(
+            {
+                path
+                for task in its_tasks
+                for path in changed["product"]
+                if tasks.tasks_for_file([task], path)
+            }
+        )
+        rows.append(
+            {
+                **criterion,
+                "tasks": [t["id"] for t in its_tasks],
+                "code": code,
+                "tests": tests[criterion["id"]],
+                "findings": linked,
+            }
+        )
 
     return {
         "change_id": change_id,
         "acceptance_criteria": rows,
         "uncovered_acceptance_criteria": [r["id"] for r in rows if not r["tests"]],
-        "changed_files": changed_files(repo_root),
+        "tasks": [_task_row(t, changed) for t in declared],
+        "task_problems": tasks.load_problems(folder),
+        "unplanned_files": [
+            path
+            for path in changed["product"]
+            if declared and not tasks.tasks_for_file(declared, path)
+        ],
+        "changed_files": changed,
         "findings": [_finding_row(f) for f in index],
         "scanners": {name: _scanner_status(folder / file) for name, file in SCANNER_FILES.items()},
+    }
+
+
+def _task_row(task: dict, changed: dict[str, list[str]]) -> dict:
+    touched = [
+        path
+        for path in changed["product"] + changed["tests"]
+        if tasks.tasks_for_file([task], path)
+    ]
+    return {
+        "id": task["id"],
+        "description": task["description"],
+        "acceptance_criteria": task["acceptance_criteria"],
+        "declared_files": task["files"],
+        "changed_files": touched,
     }
 
 
@@ -172,6 +213,13 @@ def recommend(verification: str, data: dict) -> dict:
     if uncovered:
         blockers.append(f"no test references {', '.join(uncovered)}")
     caveats = []
+    if not data.get("tasks"):
+        caveats.append(
+            "the plan declares no structured tasks (TASK lines): the Task -> Code traceability "
+            "and the scope check had no data"
+        )
+    if data.get("task_problems"):
+        caveats.append(f"{len(data['task_problems'])} malformed TASK line(s) were skipped")
     for name, status in data["scanners"].items():
         if status == "FAIL":
             blockers.append(f"scanner {name} reported FAIL")
@@ -197,13 +245,40 @@ def render_traceability(data: dict) -> str:
         "",
     ]
     if data["acceptance_criteria"]:
-        lines += ["| AC | Criterion | Tests | Findings |", "|---|---|---|---|"]
+        lines += [
+            "| AC | Criterion | Tasks | Code | Tests | Findings |",
+            "|---|---|---|---|---|---|",
+        ]
         for row in data["acceptance_criteria"]:
             tests = "<br>".join(f"`{t}`" for t in row["tests"]) or f"**{UNCOVERED}**"
+            code = "<br>".join(f"`{path}`" for path in row.get("code", [])) or "-"
+            planned = ", ".join(row.get("tasks", [])) or "-"
             linked = ", ".join(row["findings"]) or "-"
-            lines.append(f"| {row['id']} | {_cell(row['text'])} | {tests} | {linked} |")
+            lines.append(
+                f"| {row['id']} | {_cell(row['text'])} | {planned} | {code} | {tests} | {linked} |"
+            )
     else:
         lines.append("The Change Request lists no `AC-...:` criteria, so nothing can be traced.")
+
+    lines += ["", "## Tasks of the plan", ""]
+    if data.get("tasks"):
+        lines += [
+            "| Task | Criteria | Declared files | Files changed |",
+            "|---|---|---|---|",
+        ]
+        for task in data["tasks"]:
+            declared = ", ".join(f"`{f}`" for f in task["declared_files"])
+            changed = "<br>".join(f"`{f}`" for f in task["changed_files"]) or "-"
+            criteria = ", ".join(task["acceptance_criteria"])
+            name = f"{task['id']} {_cell(task['description'])}"
+            lines.append(f"| {name} | {criteria} | {declared} | {changed} |")
+        if data.get("unplanned_files"):
+            lines += ["", "Changed product files no task declares (flagged as SCOPE findings):"]
+            lines += [f"- `{path}`" for path in data["unplanned_files"]]
+    else:
+        lines.append("The plan declared no structured tasks (`TASK | TASK-01 | ...` lines).")
+    for problem in data.get("task_problems", []):
+        lines.append(f"- skipped: {problem}")
 
     files = data["changed_files"]
     lines += ["", "## Changed files", ""]

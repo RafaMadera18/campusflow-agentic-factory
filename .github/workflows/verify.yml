@@ -16,4 +16,14 @@ jobs:
       - run: uv sync --dev
       - run: uv run pytest -q
       - run: uv run ruff check campusflow tests factory_app scripts
-      # Students add Semgrep, dependency audit and secret scanning.
+      # Secrets block the build: the scan only reports real secret shapes, never variable names.
+      - name: Secret scan
+        run: uv run python scripts/scan_secrets.py
+      # SAST and dependency audit run here because Semgrep cannot run on native Windows. They
+      # only report for now (continue-on-error): tighten them once the first results are known.
+      - name: Semgrep (SAST, does not block yet)
+        continue-on-error: true
+        run: uv run semgrep scan --config p/python --metrics off --error --severity ERROR campusflow factory_app scripts
+      - name: pip-audit (dependencies, does not block yet)
+        continue-on-error: true
+        run: uv run pip-audit

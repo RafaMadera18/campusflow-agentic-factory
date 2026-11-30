@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT))  # lets `python scripts/run_fix.py` import factory
 
 from dotenv import load_dotenv  # noqa: E402
 
-from factory_app import run_state  # noqa: E402
+from factory_app import cassette, run_state  # noqa: E402
 from factory_app.adk_runtime import make_agent_fn  # noqa: E402
 from factory_app.agents import coder_agent  # noqa: E402
 from factory_app.fix_runner import MAX_FIX_ATTEMPTS, run_fix  # noqa: E402
@@ -33,10 +33,11 @@ def main() -> None:
 
     try:
         result = run_fix(change_id, make_agent_fn(coder_agent))
-    except run_state.RunStateError as error:
+    except (run_state.RunStateError, cassette.CassetteError) as error:
         raise SystemExit(str(error)) from error
 
     print(f"{result.change_id}: {result.status} ({result.attempts} coder attempt(s))")
+    print(cassette.summary_line())
     if result.status == run_state.FIX_VERIFICATION_PASSED:
         print(
             "Re-verification passed (12-re-verification.txt). Next, the independent re-review:\n"
