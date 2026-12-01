@@ -1,0 +1,38 @@
+[
+  {
+    "fingerprint": "scope:campusflow/api.py",
+    "source": "scope",
+    "severity": "SHOULD_FIX",
+    "title": "campusflow/api.py changed but no task in the plan declares it",
+    "evidence": "tasks.json lists no task that covers this file: either the plan was incomplete or the change goes beyond it",
+    "id": "SCOPE-01",
+    "round_opened": 1,
+    "decision": {
+      "decision": "REJECTED",
+      "reason": "Falso positivo: el cambio en api.py (409 ante un duplicado) lo exige la condici\u00f3n 3 que el Tech Lead puso al aprobar el plan; el plan no la list\u00f3 porque la condici\u00f3n se agreg\u00f3 al aprobar.",
+      "decided_by": "Rafael Leonardo Madera L\u00f3pez",
+      "role": "reviewer",
+      "recorded_at": "2026-12-01T21:54:10.235968+00:00"
+    },
+    "resolution": null,
+    "history": []
+  },
+  {
+    "fingerprint": "scope:campusflow/repository.py",
+    "source": "scope",
+    "severity": "SHOULD_FIX",
+    "title": "campusflow/repository.py changed but no task in the plan declares it",
+    "evidence": "tasks.json lists no task that covers this file: either the plan was incomplete or the change goes beyond it",
+    "id": "SCOPE-02",
+    "round_opened": 1,
+    "decision": {
+      "decision": "REJECTED",
+      "reason": "Falso positivo: el UNIQUE(event_id, user_id) en repository.py lo exige la condici\u00f3n 1 del Tech Lead. Nota para el release: una inserci\u00f3n duplicada concurrente lanzar\u00eda sqlite3.IntegrityError, que hoy nadie convierte en DuplicateRegistrationError (la API responder\u00eda 500); ni el Reviewer ni Security lo detectaron. Queda como seguimiento.",
+      "decided_by": "Rafael Leonardo Madera L\u00f3pez",
+      "role": "reviewer",
+      "recorded_at": "2026-12-01T21:54:12.613705+00:00"
+    },
+    "resolution": null,
+    "history": []
+  }
+]

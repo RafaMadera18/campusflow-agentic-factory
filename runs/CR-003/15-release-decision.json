@@ -1,0 +1,9 @@
+{
+  "change_id": "CR-003",
+  "gate": "release",
+  "decision": "APPROVED",
+  "reason": "Aprobado: verificaci\u00f3n en verde (376 tests, ruff y guard de tests d\u00e9biles), los 4 criterios de aceptaci\u00f3n tienen su test, los scanners no reportan hallazgos (Semgrep no corre en Windows), y los dos hallazgos de alcance se rechazaron con justificaci\u00f3n. Seguimiento pendiente: convertir sqlite3.IntegrityError en DuplicateRegistrationError ante inserciones concurrentes.",
+  "decided_by": "Rafael Leonardo Madera L\u00f3pez",
+  "role": "release_manager",
+  "recorded_at": "2026-12-01T22:04:18.812155+00:00"
+}
