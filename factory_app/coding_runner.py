@@ -85,16 +85,26 @@ def run_coding(
 
     state = run_state.load_state(change_id, runs_dir)
     run_state.require_gate_approved(change_id, "plan", runs_dir)
-    if state["status"] not in (PLAN_APPROVED, VERIFICATION_FAILED):
+    if state["status"] not in (PLAN_APPROVED, VERIFICATION_FAILED, CODING_COMPLETE):
         raise RunStateError(
-            f"{change_id} is {state['status']}. Coding can only start from "
-            f"{PLAN_APPROVED} or {VERIFICATION_FAILED}."
+            f"{change_id} is {state['status']}. Coding can only start from {PLAN_APPROVED}, "
+            f"{VERIFICATION_FAILED} or {CODING_COMPLETE} (a run cut short after the Coder)."
         )
 
     if state["status"] == VERIFICATION_FAILED:
         # Resuming is a human action: buy a new bounded batch of fixes.
         state["iterations"] = 0
         run_state.transition(state, VERIFICATION_FAILED, "resumed: fix batch reset to 0")
+        run_state.save_state(change_id, state, runs_dir)
+
+    # CODING_COMPLETE means the Coder finished and something stopped the run before the
+    # verification (a rate limit on the Test Analyst, a crash). Its answer is already saved:
+    # continue from the Test Analyst instead of paying for the Coder a second time.
+    resuming = state["status"] == CODING_COMPLETE
+    if resuming:
+        run_state.transition(
+            state, CODING_COMPLETE, "resumed: the Coder had already finished; continuing"
+        )
         run_state.save_state(change_id, state, runs_dir)
 
     folder = run_state.run_folder(change_id, runs_dir)
@@ -110,11 +120,17 @@ def run_coding(
         diff = diff_text(diff_fn)
         conditions = plan_conditions(folder)  # what the Tech Lead wrote when approving the plan
 
-        attempts += 1
-        coder_prompt = _coder_prompt(change_id, change_request, diff, failure, conditions)
-        report = call_agent(coder, "coder", coder_prompt, {"implementation_plan": plan}, folder)
-        run_state.write_evidence(folder, CODER_REPORT_FILE, report)
-        move(change_id, CODING_COMPLETE, f"coder iteration {attempts}", runs_dir)
+        if resuming:
+            report = read_required(folder, CODER_REPORT_FILE)  # what the Coder already said
+            resuming = False
+        else:
+            attempts += 1
+            coder_prompt = _coder_prompt(change_id, change_request, diff, failure, conditions)
+            report = call_agent(
+                coder, "coder", coder_prompt, {"implementation_plan": plan}, folder
+            )
+            run_state.write_evidence(folder, CODER_REPORT_FILE, report)
+            move(change_id, CODING_COMPLETE, f"coder iteration {attempts}", runs_dir)
 
         tester_prompt = _tester_prompt(change_id, change_request, diff, conditions)
         tester_state = {"implementation_plan": plan, "coder_report": report}

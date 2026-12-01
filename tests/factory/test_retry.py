@@ -77,3 +77,77 @@ def test_errors_without_a_status_code_are_raised_immediately():
         call_with_retries(call, sleep=lambda _seconds: None)
 
     assert call.state["calls"] == 1
+
+
+# --- obeying the wait that the server asks for -------------------------------------
+
+
+class QuotaError(Exception):
+    """Looks like a Gemini 429: the response JSON sits in `.details`, with a RetryInfo."""
+
+    def __init__(self, retry_delay=None, message="quota exceeded", code=429):
+        super().__init__(message)
+        self.code = code
+        info = [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": retry_delay}]
+        self.details = {"error": {"message": message, "details": info if retry_delay else []}}
+
+
+def test_the_delay_the_server_asks_for_is_read_from_the_error():
+    from factory_app.retry import suggested_delay
+
+    assert suggested_delay(QuotaError("24s")) == 24.0
+    assert suggested_delay(QuotaError("0.6s")) == pytest.approx(0.6)
+    assert suggested_delay(QuotaError("601ms")) == pytest.approx(0.601)
+
+
+def test_the_delay_is_also_found_in_the_message_when_there_is_no_retry_info():
+    from factory_app.retry import suggested_delay
+
+    error = QuotaError(message="Quota exceeded.\nPlease retry in 8.9s.")
+
+    assert suggested_delay(error) == pytest.approx(8.9)
+
+
+def test_an_error_without_any_hint_has_no_suggested_delay():
+    from factory_app.retry import suggested_delay
+
+    assert suggested_delay(QuotaError()) is None
+    assert suggested_delay(ValueError("nothing here")) is None
+
+
+def test_the_hint_is_found_on_the_underlying_cause_too():
+    from factory_app.retry import suggested_delay
+
+    wrapper = RuntimeError("wrapped")
+    wrapper.__cause__ = QuotaError("12s")
+
+    assert suggested_delay(wrapper) == 12.0
+
+
+def test_a_retry_waits_at_least_as_long_as_the_server_asks():
+    sleeps = []
+    call = flaky(1, QuotaError("24s"))
+
+    call_with_retries(call, base_delay=2, sleep=sleeps.append)
+
+    assert sleeps[0] >= 24  # the plain backoff would have waited 2 seconds and failed again
+
+
+def test_a_short_hint_never_makes_the_wait_shorter_than_the_backoff():
+    sleeps = []
+    call = flaky(2, QuotaError("0s"))
+
+    call_with_retries(call, base_delay=2, sleep=sleeps.append)
+
+    assert sleeps == [2, 4]
+
+
+def test_a_huge_hint_is_capped_so_a_run_never_hangs_for_hours():
+    from factory_app.retry import MAX_DELAY
+
+    sleeps = []
+    call = flaky(1, QuotaError("86400s"))
+
+    call_with_retries(call, base_delay=2, sleep=sleeps.append)
+
+    assert sleeps == [MAX_DELAY]

@@ -58,6 +58,14 @@ Hard limits:
 - Never approve your own work and never run git merge.
 - Business rules stay in campusflow/service.py (API -> Service -> Repository).
 - If the plan is ambiguous, stop and say what is missing instead of inventing policy.
+- To change a file that already exists, use edit_coder_file: it replaces one exact fragment
+  that you copied from read_scoped_file and leaves the rest of the file alone.
+  Never rewrite a whole existing file with write_coder_file; that is only for NEW files.
+  Re-typing a file from memory drops code the plan never asked you to touch.
+- Never remove existing code (methods, validations, imports) that the plan does not ask you
+  to change.
+- Never import a module or a name before checking that it exists: you may only import what
+  list_repo_files or read_scoped_file showed you. Inventing a module breaks the whole project.
 - Name every new test after the acceptance criterion it covers, for example
   test_ac_cr001_2_full_event_goes_to_the_waitlist (or cite the id in its docstring). The
   factory builds the traceability from those ids: a criterion nobody cites counts as

@@ -122,7 +122,7 @@ is refused. On the review gate:
 |---|---|---|---|---|---|
 | `intake` | `00-change-request.md`, human clarifications, `list_repo_files`, `read_scoped_file` | none | any write | `01-intake-report.md` | missing/ambiguous business rule → `RECOMMENDATION: HUMAN_CLARIFICATION_REQUIRED` (fail-closed) |
 | `planner` | CR + intake report + selective reads | none | any write | `03-implementation-plan.md` | unresolved ambiguity → stop and ask a human |
-| `coder` | CR + approved plan + `git diff` + selective reads | `write_coder_file` (solo `campusflow/` y `tests/`) | `docs/`, `runs/`, `factory_app/`, `scripts/`, `.env`, weak tests | `05-coder-report.md` | plan gate not `APPROVED` → `GateNotApprovedError`; verification failure is a runner concern, never self-approved |
+| `coder` | CR + approved plan + `git diff` + selective reads | `edit_coder_file` (replaces one exact fragment of an existing file) and `write_coder_file` (new files); both only `campusflow/` and `tests/` | `docs/`, `runs/`, `factory_app/`, `scripts/`, `.env`, weak tests | `05-coder-report.md` | plan gate not `APPROVED` → `GateNotApprovedError`; verification failure is a runner concern, never self-approved |
 | `tester` | CR + plan + coder report + `run_baseline_verification` | `write_test_file` (solo `tests/`) | any write under `campusflow/` | `06-test-analysis.md` | never claims PASS without deterministic output |
 | `reviewer` | `REQUIREMENTS.md`, `SPEC.md`, `ARCHITECTURE.md`, `00-change-request.md`, `03-implementation-plan.md`, `git diff`, `07-verification.txt`; reads through `list_review_files` / `read_review_file`, which refuse `runs/` | none (read-only 100%) | any write, any code change, anything under `runs/` (the Coder's report) | `08-review-report.md` | insufficient evidence → report, do not conclude |
 | `security` | same inputs as reviewer + deterministic scanner output | none (read-only 100%) | any write, any code change, anything under `runs/` | `09-security-report.md` | insufficient evidence → report, do not conclude |
@@ -175,6 +175,21 @@ Additional contract rules enforced in code:
   instructions in their own `<tech_lead_conditions>` section (visible in the context
   manifest), ahead of the repository change. Only an APPROVED decision counts, and it stays
   in every retry. Without this, approving "with conditions" would change nothing.
+- Model requests are paced and retried with the server's own advice. The free tier allows
+  about 15 requests per minute per model and an agent makes one request per tool call, so every
+  agent has `ratelimit.pace_model_requests` as its `before_model_callback`: a sliding one-minute
+  window, `FACTORY_MAX_RPM` (default 12, `0` turns it off for a paid key). When a 429 happens
+  anyway, `retry.py` waits at least the `retryDelay` the response asks for (capped at two
+  minutes) instead of backing off for two seconds and failing again.
+- A run cut short can be resumed. If the Coder finished and something stopped the run before
+  the verification (a rate limit on the Test Analyst), the status stays `CODING_COMPLETE` and
+  `run_coding` continues from the Test Analyst, reusing the Coder's saved report instead of
+  paying for it again. The fix budget is not reset by resuming.
+- The Coder edits, it does not retype. `edit_coder_file` replaces one exact fragment and refuses
+  a fragment that is missing or ambiguous; `write_coder_file` is for new files, and the prompt
+  forbids rewriting an existing file, removing code the plan did not touch and importing a
+  module nobody has seen. A first real run with a small model rewrote `service.py` whole, lost
+  a method and imported a module that does not exist; edits cannot do that.
 - The factory is evaluated too (`evals/`, `scripts/run_evals.py`): eight scenarios with
   scripted agents and the real runners and gates, plus a comparison between two results. Each
   scenario is tested to be able to fail.
@@ -198,5 +213,7 @@ Open work, so nobody mistakes these pieces for finished:
   human is the bound.
 - The evaluation of what Gemini writes (`agents-cli eval run`, with the cases in `tests/eval/`)
   has not been run; the deterministic suite evaluates the machinery around the model.
+- The request pacer is per process: two terminals running agents at once share nothing and can
+  still exceed the free-tier limit. The Test Analyst writes whole test files; it has no edit tool.
 - Replay matches identical prompts only, and recreates the files written by the Coder and the
   Test Analyst, not other side effects.
