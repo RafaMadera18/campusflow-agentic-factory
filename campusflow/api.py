@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 from .errors import (
     CampusFlowError,
     CapacityReachedError,
+    DuplicateRegistrationError,
     EventNotFoundError,
     RegistrationNotFoundError,
 )
@@ -41,7 +42,7 @@ def register(event_id: int, payload: RegistrationCreate):
         return service.register(event_id, payload.user_id)
     except EventNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
-    except CapacityReachedError as exc:
+    except (CapacityReachedError, DuplicateRegistrationError) as exc:
         raise HTTPException(409, str(exc)) from exc
     except CampusFlowError as exc:
         raise HTTPException(400, str(exc)) from exc
