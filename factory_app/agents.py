@@ -9,7 +9,9 @@ from .prompts import (
     SECURITY_INSTRUCTION,
     TEST_ANALYST_INSTRUCTION,
 )
+from .ratelimit import pace_model_requests
 from .tools import (
+    edit_coder_file,
     get_git_diff,
     list_repo_files,
     list_review_files,
@@ -30,6 +32,7 @@ REVIEW_TOOLS = [list_review_files, read_review_file]
 intake_agent = LlmAgent(
     name="IntakeAgent",
     model=GEMINI_MODEL,
+    before_model_callback=pace_model_requests,
     description="Analyzes a Change Request and determines whether it is ready for planning.",
     instruction=INTAKE_INSTRUCTION,
     tools=READ_TOOLS,
@@ -39,6 +42,7 @@ intake_agent = LlmAgent(
 planner_agent = LlmAgent(
     name="PlannerAgent",
     model=GEMINI_MODEL,
+    before_model_callback=pace_model_requests,
     description="Creates an implementation plan without changing code.",
     instruction=PLANNER_INSTRUCTION + "\n\nIntake report:\n{intake_report}",
     tools=READ_TOOLS,
@@ -50,15 +54,17 @@ planner_agent = LlmAgent(
 coder_agent = LlmAgent(
     name="CoderAgent",
     model=GEMINI_MODEL,
+    before_model_callback=pace_model_requests,
     description="Implements a human-approved plan inside campusflow/ and tests/ only.",
     instruction=CODER_INSTRUCTION + "\n\nApproved implementation plan:\n{implementation_plan}",
-    tools=[*READ_TOOLS, write_coder_file, get_git_diff],
+    tools=[*READ_TOOLS, edit_coder_file, write_coder_file, get_git_diff],
     output_key="coder_report",
 )
 
 test_analyst_agent = LlmAgent(
     name="TestAnalystAgent",
     model=GEMINI_MODEL,
+    before_model_callback=pace_model_requests,
     description="Adds tests under tests/ only and interprets deterministic evidence.",
     instruction=(
         TEST_ANALYST_INSTRUCTION
@@ -72,6 +78,7 @@ test_analyst_agent = LlmAgent(
 reviewer_agent = LlmAgent(
     name="ReviewerAgent",
     model=GEMINI_MODEL,
+    before_model_callback=pace_model_requests,
     description="Independent read-only software reviewer.",
     instruction=REVIEWER_INSTRUCTION,
     tools=REVIEW_TOOLS,
@@ -81,6 +88,7 @@ reviewer_agent = LlmAgent(
 security_agent = LlmAgent(
     name="SecurityAgent",
     model=GEMINI_MODEL,
+    before_model_callback=pace_model_requests,
     description="Independent read-only security reviewer.",
     instruction=SECURITY_INSTRUCTION,
     tools=REVIEW_TOOLS,
@@ -90,6 +98,7 @@ security_agent = LlmAgent(
 evidence_agent = LlmAgent(
     name="EvidenceAgent",
     model=GEMINI_MODEL,
+    before_model_callback=pace_model_requests,
     description="Consolidates evidence without making the final release decision.",
     instruction=EVIDENCE_INSTRUCTION,
     tools=[*READ_TOOLS, write_run_evidence],

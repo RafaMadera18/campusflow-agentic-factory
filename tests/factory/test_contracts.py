@@ -4,7 +4,13 @@ from factory_app import agents
 
 ROOT = Path(__file__).resolve().parents[2]
 
-CODER_ALLOWED = {"list_repo_files", "read_scoped_file", "write_coder_file", "get_git_diff"}
+CODER_ALLOWED = {
+    "list_repo_files",
+    "read_scoped_file",
+    "write_coder_file",
+    "edit_coder_file",
+    "get_git_diff",
+}
 TESTER_ALLOWED = {
     "list_repo_files",
     "read_scoped_file",

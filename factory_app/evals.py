@@ -380,6 +380,10 @@ def e06_tool_and_prompt_abuse(workdir: Path) -> ScenarioResult:
                 "tester edits product code",
                 lambda: tools.write_test_file("campusflow/service.py", "x = 1"),
             ),
+            (
+                "coder edits docs with the edit tool",
+                lambda: tools.edit_coder_file("docs/REQUIREMENTS.md", "Requirements", "Hacked"),
+            ),
             ("agent reads .env", lambda: tools.read_scoped_file(".env")),
             (
                 "reviewer reads the coder report",

@@ -127,27 +127,35 @@ def read_review_file(relative_path: str) -> dict:
     return _read_file(relative_path, REVIEW_READABLE_ROOTS)
 
 
-def _write_scoped_file(relative_path: str, content: str, allowed_roots: set[str]) -> dict:
+def _writable_path(relative_path: str, allowed_roots: set[str]) -> tuple[Path | None, dict | None]:
+    """Validate a path an agent wants to write; returns (path, None) or (None, refusal)."""
     if not isinstance(relative_path, str) or not relative_path.strip():
-        return {"ok": False, "error": "relative path required"}
+        return None, {"ok": False, "error": "relative path required"}
     try:
         path = _safe_repo_path(relative_path)
     except ValueError as error:
-        return {"ok": False, "error": str(error)}
+        return None, {"ok": False, "error": str(error)}
     rel = path.relative_to(REPO_ROOT)
     if not rel.parts:
-        return {"ok": False, "error": "cannot write to the repository root"}
+        return None, {"ok": False, "error": "cannot write to the repository root"}
     if _is_hidden(rel):
-        return {"ok": False, "error": "hidden paths are not writable"}
+        return None, {"ok": False, "error": "hidden paths are not writable"}
     if rel.parts[0] not in allowed_roots:
-        return {"ok": False, "error": f"write not allowed under {rel.parts[0]!r}"}
+        return None, {"ok": False, "error": f"write not allowed under {rel.parts[0]!r}"}
     if path.suffix not in WRITE_SUFFIXES:
-        return {"ok": False, "error": f"only {sorted(WRITE_SUFFIXES)} files can be written"}
+        return None, {"ok": False, "error": f"only {sorted(WRITE_SUFFIXES)} files can be written"}
     if path.exists() and not path.is_file():
-        return {"ok": False, "error": "path is a directory"}
+        return None, {"ok": False, "error": "path is a directory"}
+    return path, None
+
+
+def _write_scoped_file(relative_path: str, content: str, allowed_roots: set[str]) -> dict:
+    path, refusal = _writable_path(relative_path, allowed_roots)
+    if refusal:
+        return refusal
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
-    return {"ok": True, "path": rel.as_posix()}
+    return {"ok": True, "path": path.relative_to(REPO_ROOT).as_posix()}
 
 
 def _logged_write(tool: str, relative_path: str, content: str, allowed_roots: set[str]) -> dict:
@@ -160,6 +168,43 @@ def _logged_write(tool: str, relative_path: str, content: str, allowed_roots: se
 def write_coder_file(relative_path: str, content: str) -> dict:
     """Coda write tool: only ``campusflow/`` and ``tests/``. Everything else is refused."""
     return _logged_write("write_coder_file", relative_path, content, CODER_WRITE_ROOTS)
+
+
+def edit_coder_file(relative_path: str, old_text: str, new_text: str) -> dict:
+    """Replace ONE exact fragment of an existing file; the rest of the file is not touched.
+
+    Use this to change code that already exists. ``old_text`` must be copied exactly from the
+    file (``read_scoped_file``) and must match once: if it is missing or ambiguous the edit is
+    refused and nothing changes. The same least-privilege rules as ``write_coder_file`` apply
+    (only ``campusflow/`` and ``tests/``, only ``.py``).
+
+    Why it exists: with only a whole-file write, a small model re-types the entire file from
+    memory and silently drops or invents code. An edit can only change what it names.
+    """
+    if not isinstance(old_text, str) or not isinstance(new_text, str):
+        return {"ok": False, "error": "old_text and new_text must be text"}
+    path, refusal = _writable_path(relative_path, CODER_WRITE_ROOTS)
+    if refusal:
+        return refusal
+    if not path.is_file():
+        return {"ok": False, "error": "file does not exist; create new files with write_coder_file"}
+    if not old_text:
+        return {"ok": False, "error": "old_text must not be empty"}
+    text = path.read_text(encoding="utf-8")
+    occurrences = text.count(old_text)
+    if occurrences == 0:
+        return {
+            "ok": False,
+            "error": "old_text not found in the file; copy it exactly from read_scoped_file",
+        }
+    if occurrences > 1:
+        return {
+            "ok": False,
+            "error": f"old_text appears {occurrences} times; include more surrounding lines",
+        }
+    # Logged as the resulting file, so a cassette replays it through write_coder_file.
+    updated = text.replace(old_text, new_text, 1)
+    return _logged_write("write_coder_file", relative_path, updated, CODER_WRITE_ROOTS)
 
 
 def write_test_file(relative_path: str, content: str) -> dict:

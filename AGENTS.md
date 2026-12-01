@@ -76,7 +76,7 @@ Agents never approve, and a stage refuses to start until its gate is `APPROVED`.
 |---|---|---|---|---|
 | `intake` | read-only tools | every write | `01-intake-report.md` | business rule undefined (fail-closed) |
 | `planner` | read-only tools | every write | `03-implementation-plan.md` | ambiguity remains |
-| `coder` | `write_coder_file` in `campusflow/`, `tests/` | `docs/`, `runs/`, `factory_app/`, `scripts/`, `.env` | `05-coder-report.md` | plan gate not `APPROVED` |
+| `coder` | `edit_coder_file` (one exact fragment) and `write_coder_file` (new files) in `campusflow/`, `tests/` | `docs/`, `runs/`, `factory_app/`, `scripts/`, `.env` | `05-coder-report.md` | plan gate not `APPROVED` |
 | `tester` | `write_test_file` in `tests/`, deterministic verification | any write in `campusflow/` | `06-test-analysis.md` | PASS claimed without evidence |
 | `reviewer` | read-only tools | every write | `08-review-report.md` | evidence insufficient |
 | `security` | read-only tools + scanner output | every write | `09-security-report.md` | evidence insufficient |
