@@ -170,6 +170,11 @@ Additional contract rules enforced in code:
   `factory_app/deterministic_findings.py`). They go through the same human decision, block
   closing the review, and are closed automatically when a re-run of the check no longer
   reports them.
+- The reason a human writes when approving the plan is a set of conditions, and it reaches the
+  agents that act on it: the Coder, the Test Analyst and the fix Coder get it as authoritative
+  instructions in their own `<tech_lead_conditions>` section (visible in the context
+  manifest), ahead of the repository change. Only an APPROVED decision counts, and it stays
+  in every retry. Without this, approving "with conditions" would change nothing.
 - The factory is evaluated too (`evals/`, `scripts/run_evals.py`): eight scenarios with
   scripted agents and the real runners and gates, plus a comparison between two results. Each
   scenario is tested to be able to fail.

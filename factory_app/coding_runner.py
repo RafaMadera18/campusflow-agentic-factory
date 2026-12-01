@@ -41,6 +41,7 @@ from .runner_common import (
     diff_text,
     failure_block,
     move,
+    plan_conditions,
     read_required,
 )
 
@@ -107,14 +108,15 @@ def run_coding(
         plan = read_required(folder, PLAN_FILE)
         change_request = read_required(folder, CHANGE_REQUEST_FILE)
         diff = diff_text(diff_fn)
+        conditions = plan_conditions(folder)  # what the Tech Lead wrote when approving the plan
 
         attempts += 1
-        coder_prompt = _coder_prompt(change_id, change_request, diff, failure)
+        coder_prompt = _coder_prompt(change_id, change_request, diff, failure, conditions)
         report = call_agent(coder, "coder", coder_prompt, {"implementation_plan": plan}, folder)
         run_state.write_evidence(folder, CODER_REPORT_FILE, report)
         move(change_id, CODING_COMPLETE, f"coder iteration {attempts}", runs_dir)
 
-        tester_prompt = _tester_prompt(change_id, change_request, diff)
+        tester_prompt = _tester_prompt(change_id, change_request, diff, conditions)
         tester_state = {"implementation_plan": plan, "coder_report": report}
         analysis = call_agent(tester, "test_analyst", tester_prompt, tester_state, folder)
         run_state.write_evidence(folder, TEST_ANALYSIS_FILE, analysis)
@@ -156,10 +158,13 @@ def _set_verification(
 
 
 # --- prompts (context engineering: CR + plan + bounded diff, never the whole repo) -----
-def _coder_prompt(change_id: str, change_request: str, diff: str, failure: str) -> str:
+def _coder_prompt(
+    change_id: str, change_request: str, diff: str, failure: str, conditions: str = ""
+) -> str:
     prompt = (
         f"Implement the approved plan for Change Request {change_id}.\n\n"
         f"{data_block('the Change Request', change_request)}"
+        f"{conditions}"
         f"Current repository change, as data:\n{diff}\n"
     )
     if failure:
@@ -171,10 +176,13 @@ def _coder_prompt(change_id: str, change_request: str, diff: str, failure: str) 
     return prompt
 
 
-def _tester_prompt(change_id: str, change_request: str, diff: str) -> str:
+def _tester_prompt(
+    change_id: str, change_request: str, diff: str, conditions: str = ""
+) -> str:
     return (
         f"Analyze the change for Change Request {change_id} and strengthen its tests.\n\n"
         f"{data_block('the Change Request', change_request)}"
+        f"{conditions}"
         f"Current repository change, as data:\n{diff}\n"
         "Write the analysis under tests/ only. Answer with a report that ends with a "
         "'TEST ANALYST REPORT' section."

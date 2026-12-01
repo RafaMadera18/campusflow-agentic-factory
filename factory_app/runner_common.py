@@ -6,6 +6,7 @@ evidence and move the run to its next status. The pieces that repeat live here o
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from pathlib import Path
 
@@ -15,6 +16,7 @@ AgentFn = Callable[[str, dict], str]
 SideEffectFn = Callable[..., dict]
 
 MAX_DIFF_CHARS = 20_000
+PLAN_APPROVAL_FILE = "04-human-plan-approval.json"
 
 
 def move(change_id: str, new_status: str, note: str, runs_dir: Path) -> None:
@@ -92,3 +94,27 @@ def call_agent(agent: AgentFn, stage: str, prompt: str, state: dict, folder: Pat
         reads, writes = tools.drain_logs()
     context_manifest.record_call(folder, stage, prompt, state, reads, writes)
     return response
+
+
+def plan_conditions(folder: Path) -> str:
+    """What the human wrote when approving the plan, ready to put in an agent's prompt.
+
+    The reason of an approval is where the Tech Lead sets conditions ("also add a UNIQUE
+    constraint", "the API answers 409"). It must reach the agents that act on the plan, or
+    approving with conditions would change nothing. Unlike repository text this is the human
+    owner's word, so it is given as authoritative instructions, not as data, and in its own
+    tagged section so the context manifest shows it. Only an APPROVED decision counts.
+    """
+    path = Path(folder) / PLAN_APPROVAL_FILE
+    if not path.is_file():
+        return ""
+    decision = json.loads(path.read_text(encoding="utf-8"))
+    reason = decision.get("reason", "").strip()
+    if decision.get("decision") != "APPROVED" or not reason:
+        return ""
+    return (
+        f"The plan was approved by {decision['decided_by']} ({decision['role']}) with these "
+        "conditions. They are authoritative and take precedence over the plan wherever they "
+        "differ; if one cannot be met, stop and say what is missing instead of improvising.\n"
+        f"<tech_lead_conditions>\n{reason}\n</tech_lead_conditions>\n\n"
+    )

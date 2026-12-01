@@ -27,7 +27,8 @@ NEXT_STEP = {
         "--by <name> --role product_owner"
     ),
     run_state.AWAITING_PLAN_APPROVAL: (
-        "Plan ready. Review runs/{cr}/03-implementation-plan.md, then the Tech Lead decides with:\n"
+        "Plan ready. Review runs/{cr}/03-implementation-plan.md, then the Tech Lead decides with\n"
+        "(the reason is given to the Coder as conditions, so write them there):\n"
         '  python scripts/approve_gate.py {cr} plan APPROVED "<why>" --by <name> --role tech_lead'
     ),
 }
