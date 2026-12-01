@@ -71,7 +71,7 @@ def _parse_line(line: str, number: int) -> dict:
     if not file_list:
         raise ValueError(f"line {number}: the files list is empty")
     for name in file_list:
-        if _is_unsafe(name):
+        if is_unsafe_path(name):
             raise ValueError(f"line {number}: unsafe path {name!r}; stay inside the repo")
     if not description:
         raise ValueError(f"line {number} is not a valid TASK line: the description is empty")
@@ -87,7 +87,7 @@ def _split(text: str) -> list[str]:
     return [item.strip() for item in text.split(",") if item.strip()]
 
 
-def _is_unsafe(name: str) -> bool:
+def is_unsafe_path(name: str) -> bool:
     normalized = name.replace("\\", "/")
     return normalized.startswith("/") or re.match(r"^[A-Za-z]:", normalized) is not None or (
         ".." in normalized.split("/")
@@ -106,6 +106,13 @@ def declares(declared: str, path: str) -> bool:
     if "*" in declared or "?" in declared:
         return fnmatch.fnmatch(path, declared)
     return path == declared or path.startswith(declared + "/")
+
+
+def in_scope(tasks: list[dict], extra_files: list[str], path: str) -> bool:
+    """Whether ``path`` was announced: by a task of the plan, or by the Tech Lead's approval."""
+    return bool(tasks_for_file(tasks, path)) or any(
+        declares(declared, path) for declared in extra_files
+    )
 
 
 def tasks_for_file(tasks: list[dict], path: str) -> list[str]:
@@ -135,3 +142,19 @@ def load_problems(folder: Path) -> list[str]:
     if not path.is_file():
         return []
     return json.loads(path.read_text(encoding="utf-8"))["problems"]
+
+
+def load_extra_scope(folder: Path) -> list[str]:
+    """Files the Tech Lead put in scope when approving the plan (``--scope-files``).
+
+    The conditions of an approval can require changes the plan never listed, such as a 409 in
+    the API. Naming those files in the approval is explicit and auditable; trying to read them
+    out of free text would not be. Only an APPROVED decision counts.
+    """
+    path = Path(folder) / "04-human-plan-approval.json"
+    if not path.is_file():
+        return []
+    decision = json.loads(path.read_text(encoding="utf-8"))
+    if decision.get("decision") != "APPROVED":
+        return []
+    return list(decision.get("scope_files", []))

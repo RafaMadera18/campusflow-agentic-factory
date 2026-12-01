@@ -24,6 +24,13 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("reason", help="why the human decided this (required)")
     parser.add_argument("--by", required=True, help="name of the person who decides")
     parser.add_argument("--role", required=True, help="product_owner, tech_lead...")
+    parser.add_argument(
+        "--scope-files",
+        nargs="+",
+        metavar="PATH",
+        help="plan gate, APPROVED only: extra files your conditions require that the plan "
+        "never listed (for example campusflow/api.py). The scope check will not flag them",
+    )
     return parser.parse_args()
 
 
@@ -37,6 +44,7 @@ def main() -> None:
             args.reason,
             decided_by=args.by,
             role=args.role.lower(),
+            scope_files=args.scope_files,
         )
     except run_state.RunStateError as error:
         raise SystemExit(f"Decision NOT recorded: {error}") from error

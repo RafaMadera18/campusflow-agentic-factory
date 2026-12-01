@@ -122,6 +122,7 @@ def build_traceability(change_id: str, folder: Path, repo_root: Path) -> dict:
     tests = find_tests_for(repo_root, [c["id"] for c in criteria])
     index = findings.load_findings(folder)
     declared = tasks.load_tasks(folder)
+    extra_scope = tasks.load_extra_scope(folder)  # files the Tech Lead added to the plan's scope
     changed = changed_files(repo_root)
 
     rows = []
@@ -157,10 +158,11 @@ def build_traceability(change_id: str, folder: Path, repo_root: Path) -> dict:
         "uncovered_acceptance_criteria": [r["id"] for r in rows if not r["tests"]],
         "tasks": [_task_row(t, changed) for t in declared],
         "task_problems": tasks.load_problems(folder),
+        "tech_lead_scope": extra_scope,
         "unplanned_files": [
             path
             for path in changed["product"]
-            if declared and not tasks.tasks_for_file(declared, path)
+            if declared and not tasks.in_scope(declared, extra_scope, path)
         ],
         "changed_files": changed,
         "findings": [_finding_row(f) for f in index],
@@ -272,6 +274,9 @@ def render_traceability(data: dict) -> str:
             criteria = ", ".join(task["acceptance_criteria"])
             name = f"{task['id']} {_cell(task['description'])}"
             lines.append(f"| {name} | {criteria} | {declared} | {changed} |")
+        if data.get("tech_lead_scope"):
+            lines += ["", "Files added to the scope by the Tech Lead when approving the plan:"]
+            lines += [f"- `{path}`" for path in data["tech_lead_scope"]]
         if data.get("unplanned_files"):
             lines += ["", "Changed product files no task declares (flagged as SCOPE findings):"]
             lines += [f"- `{path}`" for path in data["unplanned_files"]]

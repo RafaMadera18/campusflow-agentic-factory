@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import findings
+from . import findings, tasks
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNS_DIR = ROOT / "runs"
@@ -238,14 +238,19 @@ def record_decision(
     decided_by: str,
     role: str,
     runs_dir: Path = RUNS_DIR,
+    scope_files: list[str] | None = None,
 ) -> Path:
     """Record a human decision on a gate and move the run accordingly.
 
     Returns the path of the evidence file. Raises ``GateError`` when the decision is not
     valid: unknown gate or decision, missing reason or name, a role that does not own the
     gate, or a run that is not waiting for this gate.
+
+    ``scope_files`` is only for approving the plan: extra files the conditions require that the
+    plan never listed. They are recorded in the evidence and the scope check honors them.
     """
     rule = _rule_for(gate)
+    scope_files = _checked_scope_files(gate, decision, scope_files)
     if decision not in DECISIONS:
         raise GateError(f"Invalid decision {decision!r}. Use one of {list(DECISIONS)}")
     if decision not in rule.allowed_decisions:
@@ -284,6 +289,8 @@ def record_decision(
         "role": role,
         "recorded_at": _now(),
     }
+    if scope_files:
+        evidence["scope_files"] = scope_files
     if rule.keep_log:
         path = _append_to_log(folder, rule.evidence_file, evidence)
     else:
@@ -363,6 +370,23 @@ def _append_to_log(folder: Path, filename: str, entry: dict) -> Path:
     log["decisions"].append(entry)
     path.write_text(json.dumps(log, indent=2), encoding="utf-8")
     return path
+
+
+def _checked_scope_files(gate: str, decision: str, scope_files: list[str] | None) -> list[str]:
+    """Validate and normalize the files an approval adds to the scope."""
+    if scope_files is None:
+        return []
+    if gate != "plan":
+        raise GateError(f"scope files only apply to the plan gate, not {gate!r}")
+    if decision != "APPROVED":
+        raise GateError("scope files can only be added when the plan is APPROVED")
+    cleaned = []
+    for name in scope_files:
+        name = name.strip().replace("\\", "/")
+        if not name or tasks.is_unsafe_path(name):
+            raise GateError(f"invalid scope file {name!r}: use a path inside the repository")
+        cleaned.append(name)
+    return cleaned
 
 
 def require_gate_approved(change_id: str, gate: str, runs_dir: Path = RUNS_DIR) -> None:
