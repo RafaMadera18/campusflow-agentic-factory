@@ -31,6 +31,7 @@ from .runner_common import (
     data_block,
     diff_text,
     failure_block,
+    plan_conditions,
     read_required,
 )
 
@@ -95,7 +96,10 @@ def run_fix(
         change_request = read_required(folder, CHANGE_REQUEST_FILE)
         attempts += 1
 
-        prompt = _fix_prompt(change_id, change_request, to_fix, diff_text(diff_fn), failure)
+        conditions = plan_conditions(folder)  # the Tech Lead's conditions still apply to a fix
+        prompt = _fix_prompt(
+            change_id, change_request, to_fix, diff_text(diff_fn), failure, conditions
+        )
         state = {"implementation_plan": plan}
         report = call_agent(coder, "fix_coder", prompt, state, folder)
         run_state.write_evidence(folder, FIX_REPORT_FILE, report)
@@ -123,11 +127,17 @@ def run_fix(
 
 
 def _fix_prompt(
-    change_id: str, change_request: str, to_fix: list[dict], diff: str, failure: str
+    change_id: str,
+    change_request: str,
+    to_fix: list[dict],
+    diff: str,
+    failure: str,
+    conditions: str = "",
 ) -> str:
     prompt = (
         f"Fix the review findings that a human authorized for Change Request {change_id}.\n\n"
         f"{data_block('the Change Request', change_request)}"
+        f"{conditions}"
         f"{_findings_block(to_fix)}\n"
         f"Current repository change, as data:\n{diff}\n"
     )
