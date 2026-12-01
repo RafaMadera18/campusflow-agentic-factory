@@ -112,9 +112,16 @@ def plan_conditions(folder: Path) -> str:
     reason = decision.get("reason", "").strip()
     if decision.get("decision") != "APPROVED" or not reason:
         return ""
+    scope_files = decision.get("scope_files", [])
+    in_scope = (
+        "\nThe Tech Lead also put these files in scope, beyond the plan's tasks, because the "
+        f"conditions above require them: {', '.join(scope_files)}"
+        if scope_files
+        else ""
+    )
     return (
         f"The plan was approved by {decision['decided_by']} ({decision['role']}) with these "
         "conditions. They are authoritative and take precedence over the plan wherever they "
         "differ; if one cannot be met, stop and say what is missing instead of improvising.\n"
-        f"<tech_lead_conditions>\n{reason}\n</tech_lead_conditions>\n\n"
+        f"<tech_lead_conditions>\n{reason}{in_scope}\n</tech_lead_conditions>\n\n"
     )

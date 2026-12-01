@@ -55,9 +55,10 @@ def scope_candidates(folder: Path, repo_root: Path) -> list[dict]:
     declared = tasks.load_tasks(folder)
     if not declared:
         return []
+    extra = tasks.load_extra_scope(folder)  # files the Tech Lead added when approving the plan
     candidates = []
     for path in traceability.changed_files(repo_root)["product"]:
-        if not tasks.tasks_for_file(declared, path):
+        if not tasks.in_scope(declared, extra, path):
             candidates.append(
                 _candidate(
                     "scope",

@@ -49,7 +49,7 @@ python scripts/verify_repo.py
 ## State machine and human gates
 
 `runs/<CR-ID>/factory-state.json` is the single source of truth; the full transition table
-and schema live in `docs/ARCHITECTURE.md`:
+and schema live in `docs/FACTORY.md`:
 
 ```text
 INTAKE_PENDING -> AWAITING_CLARIFICATION | INTAKE_COMPLETE -> AWAITING_PLAN_APPROVAL
