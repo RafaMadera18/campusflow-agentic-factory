@@ -1,3 +1,7 @@
+import os
+import re
+from collections.abc import Mapping
+
 from google.adk.agents.llm_agent import LlmAgent
 
 from .prompts import (
@@ -21,7 +25,30 @@ from .tools import (
     write_test_file,
 )
 
-GEMINI_MODEL = "gemini-3.8-flash"
+DEFAULT_MODEL = "gemini-3.8-flash"  # the reference model of the project
+MODEL_ENV = "FACTORY_MODEL"
+MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+
+
+def resolve_model(environ: Mapping[str, str] | None = None) -> str:
+    """The model every agent uses: ``FACTORY_MODEL`` when set, otherwise the reference model.
+
+    The free tier answers 503 when a model is saturated, so another one can be chosen from the
+    environment (or `.env`) without touching the code. The name is checked so a typo fails here
+    with a clear message instead of deep inside a model call.
+    """
+    environ = os.environ if environ is None else environ
+    name = environ.get(MODEL_ENV, "").strip()
+    if not name:
+        return DEFAULT_MODEL
+    if not MODEL_NAME.fullmatch(name):
+        raise ValueError(
+            f"{MODEL_ENV}={name!r} is not a model name; use something like gemini-3.7-flash"
+        )
+    return name
+
+
+GEMINI_MODEL = resolve_model()
 READ_TOOLS = [list_repo_files, read_scoped_file]
 # Reviewer and Security get a read tool that refuses runs/, where the Coder's report lives:
 # independent review means they judge the diff, not the author's account of it.

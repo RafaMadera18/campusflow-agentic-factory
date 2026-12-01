@@ -72,6 +72,11 @@ refuse to run unless you allow it, and print how many Gemini sessions a run used
 $env:FACTORY_ALLOW_LIVE = "1"        # allow real Gemini calls in this terminal
 ```
 
+The reference model is `gemini-3.8-flash`. On the free tier it can answer `503` when it is
+saturated; set `FACTORY_MODEL` (in `.env` or the terminal) to use another one, for example
+`gemini-3.7-flash`. Cassettes and the cost line record which model was used, so say so
+when you show a run made with a model other than the reference one.
+
 To rehearse for free, record a run once (`FACTORY_AGENT_MODE=record`) and replay it
 (`FACTORY_AGENT_MODE=replay`): see `cassettes/README.md`. The tests never call a model, and
 `python scripts/run_evals.py` evaluates the factory itself at no cost (see `evals/README.md`).

@@ -17,6 +17,8 @@ sys.path.insert(0, str(ROOT))  # lets `python scripts/run_review.py` import fact
 
 from dotenv import load_dotenv  # noqa: E402
 
+load_dotenv(ROOT / ".env")  # first: FACTORY_MODEL and the key live there
+
 from factory_app import cassette, findings, run_state  # noqa: E402
 from factory_app.adk_runtime import make_agent_fn  # noqa: E402
 from factory_app.agents import reviewer_agent, security_agent  # noqa: E402
@@ -26,7 +28,6 @@ from factory_app.review_runner import run_review  # noqa: E402
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit("Usage: python scripts/run_review.py CR-001")
-    load_dotenv(ROOT / ".env")  # GOOGLE_API_KEY lives there
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
     change_id = sys.argv[1].strip().upper()
 

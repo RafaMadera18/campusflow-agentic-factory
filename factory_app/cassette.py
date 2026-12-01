@@ -43,6 +43,7 @@ WRITE_TOOLS = ("write_coder_file", "write_test_file")
 AgentFn = Callable[[str, dict], str]
 logger = logging.getLogger(__name__)
 _live_calls = 0
+_models_used: set[str] = set()
 
 
 class CassetteError(Exception):
@@ -65,12 +66,14 @@ def live_calls() -> int:
 def reset_live_calls() -> None:
     global _live_calls
     _live_calls = 0
+    _models_used.clear()
 
 
 def summary_line() -> str:
     """One line for the end of a script, so nobody is surprised by what a run cost."""
     if _live_calls:
-        return f"Gemini agent sessions started in this run: {_live_calls} (paid key)"
+        models = ", ".join(sorted(_models_used)) or "unknown model"
+        return f"Gemini agent sessions started in this run: {_live_calls} (model: {models})"
     return "No Gemini calls were made in this run."
 
 
@@ -79,6 +82,7 @@ def wrap_agent(
     live_fn: AgentFn,
     environ: Mapping[str, str] | None = None,
     root: Path = ROOT,
+    model: str = "",
 ) -> AgentFn:
     """Return the agent function to give a runner: live, recording or replaying."""
     environ = os.environ if environ is None else environ
@@ -92,7 +96,7 @@ def wrap_agent(
         if mode == "replay":
             return _replay(path, agent_name, prompt, state, used)
         _require_switch(environ, agent_name, mode)
-        _count_live_call(agent_name, mode)
+        _count_live_call(agent_name, mode, model)
         if mode == "live":
             return live_fn(prompt, state)
         # Only what this call did: the logs are not cleared, the runner reads them afterwards.
@@ -100,7 +104,7 @@ def wrap_agent(
         response = live_fn(prompt, state)
         reads = tools.READ_LOG[reads_before:]
         writes = tools.WRITE_LOG[writes_before:]
-        _record(path, agent_name, prompt, state, response, writes, reads)
+        _record(path, agent_name, model, prompt, state, response, writes, reads)
         return response
 
     return ask
@@ -115,10 +119,14 @@ def _require_switch(environ: Mapping[str, str], agent_name: str, mode: str) -> N
         )
 
 
-def _count_live_call(agent_name: str, mode: str) -> None:
+def _count_live_call(agent_name: str, mode: str, model: str) -> None:
     global _live_calls
     _live_calls += 1
-    logger.warning("[gemini] %s: %s call #%s (paid key)", agent_name, mode, _live_calls)
+    if model:
+        _models_used.add(model)
+    logger.warning(
+        "[gemini] %s (%s): %s call #%s", agent_name, model or "unknown model", mode, _live_calls
+    )
 
 
 # --- storage ---------------------------------------------------------------------------------
@@ -136,6 +144,7 @@ def _load(path: Path) -> dict:
 def _record(
     path: Path,
     agent_name: str,
+    model: str,
     prompt: str,
     state: dict,
     response: str,
@@ -146,6 +155,7 @@ def _record(
     cassette["calls"].append(
         {
             "agent": agent_name,
+            "model": model,
             "fingerprint": fingerprint(prompt),
             "prompt_chars": len(prompt),
             "state_keys": sorted(state),
