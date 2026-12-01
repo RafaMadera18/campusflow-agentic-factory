@@ -25,7 +25,8 @@ class SQLiteCampusFlowRepository:
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 event_id INTEGER NOT NULL,
                 user_id TEXT NOT NULL,
-                FOREIGN KEY(event_id) REFERENCES events(id)
+                FOREIGN KEY(event_id) REFERENCES events(id),
+                UNIQUE(event_id, user_id)
             );
             """
         )

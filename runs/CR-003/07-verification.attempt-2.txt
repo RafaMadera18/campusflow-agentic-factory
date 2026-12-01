@@ -1,0 +1,50 @@
+VERIFICATION: FAIL
+
+$ C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Scripts\python.exe -m pytest -q
+exit code: 0
+........................................................................ [ 19%]
+........................................................................ [ 38%]
+........................................................................ [ 57%]
+........................................................................ [ 76%]
+........................................................................ [ 95%]
+................                                                         [100%]
+============================== warnings summary ===============================
+factory_app\workflows.py:6
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\factory_app\workflows.py:6: DeprecationWarning: SequentialAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    planning_pipeline = SequentialAgent(
+
+factory_app\workflows.py:12
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\factory_app\workflows.py:12: DeprecationWarning: ParallelAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    independent_review_pipeline = ParallelAgent(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+376 passed, 2 warnings in 46.03s
+
+$ C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Scripts\python.exe -m ruff check campusflow tests factory_app scripts
+exit code: 1
+E501 Line too long (108 > 100)
+  --> campusflow\service.py:32:101
+   |
+30 |             raise EventNotFoundError(f"event {event_id} not found")
+31 |         if self.repository.has_registration(event_id, user_id):
+32 |             raise DuplicateRegistrationError(f"user {user_id!r} is already registered for event {event_id}")
+   |                                                                                                     ^^^^^^^^
+33 |         if self.repository.count_registrations(event_id) >= event.capacity:
+34 |             raise CapacityReachedError(f"event {event_id} is full")
+   |
+
+E501 Line too long (101 > 100)
+  --> tests\product\test_known_gaps.py:9:101
+   |
+ 8 | def test_ac_cr003_4_duplicate_registration_is_rejected():
+ 9 |     """AC-CR003.1, AC-CR003.2, AC-CR003.3, AC-CR003.4: regression test for duplicate registration."""
+   |                                                                                                     ^
+10 |     service = CampusFlowService(SQLiteCampusFlowRepository())
+11 |     event = service.create_event("Popular Event", 3, "owner-1")
+   |
+
+Found 2 errors.
+
+$ weakened-tests guard (tests/ compared with HEAD)
+exit code: 1
+tests/product/test_known_gaps.py: test test_duplicate_registration_is_rejected was removed or renamed

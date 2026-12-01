@@ -1,0 +1,21 @@
+{
+  "tasks": [
+    {
+      "id": "TASK-01",
+      "acceptance_criteria": [
+        "AC-CR003.1",
+        "AC-CR003.2",
+        "AC-CR003.3",
+        "AC-CR003.4"
+      ],
+      "files": [
+        "campusflow/errors.py",
+        "campusflow/service.py",
+        "tests/product/test_known_gaps.py",
+        "tests/product/test_service.py"
+      ],
+      "description": "Implement duplicate registration check and exception, and ensure regression tests pass."
+    }
+  ],
+  "problems": []
+}
