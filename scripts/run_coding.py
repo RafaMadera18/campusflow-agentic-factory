@@ -16,6 +16,8 @@ sys.path.insert(0, str(ROOT))  # lets `python scripts/run_coding.py` import fact
 
 from dotenv import load_dotenv  # noqa: E402
 
+load_dotenv(ROOT / ".env")  # first: FACTORY_MODEL and the key live there
+
 from factory_app import cassette, run_state  # noqa: E402
 from factory_app.adk_runtime import make_agent_fn  # noqa: E402
 from factory_app.agents import coder_agent, test_analyst_agent  # noqa: E402
@@ -30,7 +32,6 @@ PASSED_NEXT = (
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit("Usage: python scripts/run_coding.py CR-001")
-    load_dotenv(ROOT / ".env")  # GOOGLE_API_KEY lives there; `adk run` does this by itself
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
     change_id = sys.argv[1].strip().upper()
 

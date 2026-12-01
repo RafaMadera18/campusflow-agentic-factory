@@ -31,7 +31,7 @@ def make_agent_fn(agent: LlmAgent):
     def live(prompt: str, state: dict) -> str:
         return call_with_retries(lambda: asyncio.run(_ask_once(agent, prompt, state)))
 
-    return cassette.wrap_agent(agent.name, live)
+    return cassette.wrap_agent(agent.name, live, model=str(agent.model))
 
 
 async def _ask_once(agent: LlmAgent, prompt: str, state: dict) -> str:
