@@ -1,0 +1,236 @@
+VERIFICATION: FAIL
+
+$ C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Scripts\python.exe -m pytest -q
+exit code: 1
+call__
+    raise exc
+.venv\Lib\site-packages\starlette\middleware\errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+.venv\Lib\site-packages\fastapi\telemetry\_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+.venv\Lib\site-packages\fastapi\_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+.venv\Lib\site-packages\starlette\middleware\exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+.venv\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+.venv\Lib\site-packages\starlette\routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv\Lib\site-packages\fastapi\routing.py:2929: in app
+    await route.handle(scope, receive, send)
+.venv\Lib\site-packages\fastapi\routing.py:1375: in handle
+    await super().handle(scope, receive, send)
+.venv\Lib\site-packages\starlette\routing.py:289: in handle
+    await self.app(scope, receive, send)
+.venv\Lib\site-packages\fastapi\routing.py:175: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+.venv\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv\Lib\site-packages\fastapi\routing.py:161: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\fastapi\routing.py:762: in app
+    raw_response = await run_endpoint_function(
+.venv\Lib\site-packages\fastapi\routing.py:383: in run_endpoint_function
+    return await run_in_threadpool(
+.venv\Lib\site-packages\starlette\concurrency.py:34: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\anyio\to_thread.py:65: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+.venv\Lib\site-packages\anyio\_backends\_asyncio.py:2779: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+.venv\Lib\site-packages\anyio\_backends\_asyncio.py:1124: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\fastapi\telemetry\_api.py:244: in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+event_id = 99999, payload = EventUpdate(title='Ghost', capacity=None)
+x_user_id = 'admin-boss'
+
+    @app.patch("/events/{event_id}")
+    def modify_event(
+        event_id: int,
+        payload: EventUpdate,
+        x_user_id: str | None = Header(default=None, alias="X-User-Id"),
+    ):
+        if not x_user_id:
+            raise HTTPException(400, "X-User-Id header is required")
+        try:
+            return service.modify_event(
+                event_id=event_id,
+                actor_id=x_user_id,
+                title=payload.title,
+                capacity=payload.capacity,
+            )
+        except EventNotFoundError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except AuthorizationError as exc:
+            raise HTTPException(403, str(exc)) from exc
+>       except InvalidEventError as exc:
+               ^^^^^^^^^^^^^^^^^
+E       NameError: name 'InvalidEventError' is not defined
+
+campusflow\api.py:64: NameError
+___________________ test_api_patch_missing_x_user_id_header ___________________
+
+client = <starlette.testclient.TestClient object at 0x0000023D23DF4E90>
+
+    def test_api_patch_missing_x_user_id_header(client):
+        event = api_module.service.create_event("API Event 4", 5, "owner-joe")
+        response = client.patch(
+            f"/events/{event.id}",
+            json={"title": "No Header"}
+        )
+        # FastAPI missing header returns 422 Unprocessable Entity
+>       assert response.status_code == 422
+E       assert 400 == 422
+E        +  where 400 = <Response [400 Bad Request]>.status_code
+
+tests\product\test_cr002_api.py:73: AssertionError
+============================== warnings summary ===============================
+factory_app\workflows.py:6
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\factory_app\workflows.py:6: DeprecationWarning: SequentialAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    planning_pipeline = SequentialAgent(
+
+factory_app\workflows.py:12
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\factory_app\workflows.py:12: DeprecationWarning: ParallelAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    independent_review_pipeline = ParallelAgent(
+
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/product/test_cr002_api.py::test_api_patch_event_owner - NameErro...
+FAILED tests/product/test_cr002_api.py::test_api_patch_event_admin - NameErro...
+FAILED tests/product/test_cr002_api.py::test_api_patch_event_unauthorized - N...
+FAILED tests/product/test_cr002_api.py::test_api_patch_event_not_found - Name...
+FAILED tests/product/test_cr002_api.py::test_api_patch_missing_x_user_id_header
+5 failed, 408 passed, 3 warnings in 52.41s
+
+$ C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Scripts\python.exe -m ruff check campusflow tests factory_app scripts
+exit code: 1
+F821 Undefined name `InvalidEventError`
+  --> campusflow\api.py:64:12
+   |
+62 |     except AuthorizationError as exc:
+63 |         raise HTTPException(403, str(exc)) from exc
+64 |     except InvalidEventError as exc:
+   |            ^^^^^^^^^^^^^^^^^
+65 |         raise HTTPException(400, str(exc)) from exc
+66 |     except CampusFlowError as exc:
+   |
+
+E501 Line too long (103 > 100)
+  --> campusflow\service.py:13:101
+   |
+12 | class CampusFlowService:
+13 |     def __init__(self, repository: SQLiteCampusFlowRepository, admins: set[str] | None = None) -> None:
+   |                                                                                                     ^^^
+14 |         self.repository = repository
+15 |         self.admins: set[str] = set(admins) if admins is not None else set()
+   |
+
+E501 Line too long (112 > 100)
+  --> campusflow\service.py:26:101
+   |
+24 |         return self.repository.create_event(title.strip(), capacity, owner_id.strip())
+25 |
+26 |     def modify_event(self, event_id: int, actor_id: str, title: str | None = None, capacity: int | None = None):
+   |                                                                                                     ^^^^^^^^^^^^
+27 |         event = self.repository.get_event(event_id)
+28 |         if event is None:
+   |
+
+E501 Line too long (103 > 100)
+  --> campusflow\service.py:32:101
+   |
+31 |         if actor_id != event.owner_id and actor_id not in self.admins:
+32 |             raise AuthorizationError(f"user {actor_id!r} is not authorized to modify event {event_id}")
+   |                                                                                                     ^^^
+33 |
+34 |         new_title = title if title is not None else event.title
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> tests\product\test_cr002_api.py:1:1
+  |
+1 | / import pytest
+2 | | from fastapi.testclient import TestClient
+3 | |
+4 | | from campusflow.api import app
+5 | | from campusflow.repository import SQLiteCampusFlowRepository
+6 | | from campusflow.service import CampusFlowService
+7 | | import campusflow.api as api_module
+8 | | from campusflow.errors import AuthorizationError, EventNotFoundError
+  | |____________________________________________________________________^
+help: Organize imports
+  |
+3 |
+4 + import campusflow.api as api_module
+5 | from campusflow.api import app
+6 + from campusflow.errors import AuthorizationError, EventNotFoundError
+7 | from campusflow.repository import SQLiteCampusFlowRepository
+8 | from campusflow.service import CampusFlowService
+  - import campusflow.api as api_module
+  - from campusflow.errors import AuthorizationError, EventNotFoundError
+9 |
+  |
+
+F401 [*] `campusflow.errors.AuthorizationError` imported but unused
+ --> tests\product\test_cr002_api.py:8:31
+  |
+6 | from campusflow.service import CampusFlowService
+7 | import campusflow.api as api_module
+8 | from campusflow.errors import AuthorizationError, EventNotFoundError
+  |                               ^^^^^^^^^^^^^^^^^^
+help: Remove unused import
+  |
+7 | import campusflow.api as api_module
+  - from campusflow.errors import AuthorizationError, EventNotFoundError
+8 |
+  |
+
+F401 [*] `campusflow.errors.EventNotFoundError` imported but unused
+ --> tests\product\test_cr002_api.py:8:51
+  |
+6 | from campusflow.service import CampusFlowService
+7 | import campusflow.api as api_module
+8 | from campusflow.errors import AuthorizationError, EventNotFoundError
+  |                                                   ^^^^^^^^^^^^^^^^^^
+help: Remove unused import
+  |
+7 | import campusflow.api as api_module
+  - from campusflow.errors import AuthorizationError, EventNotFoundError
+8 |
+  |
+
+E501 Line too long (104 > 100)
+  --> tests\product\test_service.py:63:101
+   |
+61 |     service = CampusFlowService(SQLiteCampusFlowRepository())
+62 |     event = service.create_event("Original Title", 10, "owner-alice")
+63 |     updated = service.modify_event(event.id, actor_id="owner-alice", title="Updated Title", capacity=15)
+   |                                                                                                     ^^^^
+64 |     assert updated.title == "Updated Title"
+65 |     assert updated.capacity == 15
+   |
+
+Found 8 errors.
+[*] 3 fixable with `--fix`.
+
+$ weakened-tests guard (tests/ compared with HEAD)
+exit code: 0
+no test was removed, weakened or skipped

@@ -1,0 +1,33 @@
+{
+  "tasks": [
+    {
+      "id": "TASK-01",
+      "acceptance_criteria": [
+        "AC-CR002.1",
+        "AC-CR002.2",
+        "AC-CR002.3",
+        "AC-CR002.4"
+      ],
+      "files": [
+        "campusflow/errors.py",
+        "campusflow/service.py",
+        "tests/product/test_service.py"
+      ],
+      "description": "Implement authorization check and service method for modifying events enforcing owner or admin rule"
+    },
+    {
+      "id": "TASK-02",
+      "acceptance_criteria": [
+        "AC-CR002.1",
+        "AC-CR002.2",
+        "AC-CR002.3"
+      ],
+      "files": [
+        "campusflow/api.py",
+        "tests/product/test_service.py"
+      ],
+      "description": "Expose event modification API endpoint mapping authorization failure to HTTP response"
+    }
+  ],
+  "problems": []
+}

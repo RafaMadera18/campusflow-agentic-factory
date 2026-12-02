@@ -1,0 +1,9 @@
+{
+  "change_id": "CR-002",
+  "gate": "release",
+  "decision": "APPROVED",
+  "reason": "Release aprobado: 4 AC cubiertos, verificaci\u00f3n PASS (446 tests), review y security sin hallazgos. Seguimientos fuera de alcance: admins configurables en el API, autenticaci\u00f3n real en lugar de X-User-Id, Semgrep no corre en Windows",
+  "decided_by": "Rafael Leonardo Madera L\u00f3pez",
+  "role": "release_manager",
+  "recorded_at": "2026-12-02T04:21:10.502580+00:00"
+}
