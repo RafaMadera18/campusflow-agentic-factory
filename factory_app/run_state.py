@@ -304,6 +304,64 @@ def record_decision(
     return path
 
 
+PLAN_AMENDMENT_FILE = "04b-plan-amendments.json"
+AMENDABLE_STATUSES = (VERIFICATION_FAILED, FIX_VERIFICATION_FAILED)
+
+
+def record_plan_amendment(
+    change_id: str,
+    instruction: str,
+    *,
+    decided_by: str,
+    role: str,
+    runs_dir: Path = RUNS_DIR,
+    scope_files: list[str] | None = None,
+) -> Path:
+    """Add guidance from the Tech Lead to an approved plan when the agents are stuck.
+
+    When the Verification Gate stays red after the Coder spent its retries, a human may
+    re-run the stage. Re-running alone changes nothing for the agent, so this lets the person
+    say what to do differently. The approval in ``04-human-plan-approval.json`` is never
+    edited: every amendment is a new, signed entry in ``04b-plan-amendments.json`` and the
+    status of the run does not change. Only allowed while the run is stuck.
+    """
+    if role not in GATE_RULES["plan"].allowed_roles:
+        raise GateError(
+            f"plan amendments cannot be made by role {role!r}; "
+            f"allowed: {list(GATE_RULES['plan'].allowed_roles)}"
+        )
+    if not instruction.strip():
+        raise GateError("A plan amendment needs an instruction")
+    if not decided_by.strip():
+        raise GateError("decided_by (the person who decided) is required")
+    scope_files = _checked_scope_files("plan", "APPROVED", scope_files)
+
+    state = load_state(change_id, runs_dir)
+    if state["human_gates"].get("plan") != "APPROVED":
+        raise GateError("a plan amendment needs a plan that a human APPROVED first")
+    if state["status"] not in AMENDABLE_STATUSES:
+        raise GateError(
+            f"a plan amendment is only for a stuck run: {' or '.join(AMENDABLE_STATUSES)} "
+            f"(currently {state['status']})"
+        )
+
+    entry = {
+        "change_id": state["change_id"],
+        "gate": "plan",
+        "kind": "amendment",
+        "instruction": instruction.strip(),
+        "decided_by": decided_by.strip(),
+        "role": role,
+        "recorded_at": _now(),
+    }
+    if scope_files:
+        entry["scope_files"] = scope_files
+    path = _append_to_log(run_folder(change_id, runs_dir), PLAN_AMENDMENT_FILE, entry)
+    transition(state, state["status"], f"plan amendment by {decided_by.strip()} ({role})")
+    save_state(change_id, state, runs_dir)
+    return path
+
+
 def record_finding_decision(
     change_id: str,
     finding_id: str,

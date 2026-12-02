@@ -10,7 +10,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
-from . import context_manifest, run_state, tools
+from . import context_manifest, run_state, tasks, tools
 
 AgentFn = Callable[[str, dict], str]
 SideEffectFn = Callable[..., dict]
@@ -124,4 +124,22 @@ def plan_conditions(folder: Path) -> str:
         "conditions. They are authoritative and take precedence over the plan wherever they "
         "differ; if one cannot be met, stop and say what is missing instead of improvising.\n"
         f"<tech_lead_conditions>\n{reason}{in_scope}\n</tech_lead_conditions>\n\n"
+        f"{_amendments_block(folder)}"
+    )
+
+
+def _amendments_block(folder: Path) -> str:
+    """Guidance the Tech Lead added later, after the agents got stuck (record_plan_amendment)."""
+    amendments = tasks.load_amendments(folder)
+    if not amendments:
+        return ""
+    numbered = "\n".join(f"{n}. {a['instruction']}" for n, a in enumerate(amendments, 1))
+    people = ", ".join(sorted({f"{a['decided_by']} ({a['role']})" for a in amendments}))
+    extra = [name for a in amendments for name in a.get("scope_files", [])]
+    in_scope = f"\nFiles the amendments put in scope as well: {', '.join(extra)}" if extra else ""
+    return (
+        f"Because the Verification Gate stayed red, {people} added later guidance. It is "
+        "authoritative too and, where it differs, it comes later and overrides the conditions "
+        "above. Earlier attempts failed; do not repeat what the guidance says to avoid.\n"
+        f"<tech_lead_amendments>\n{numbered}{in_scope}\n</tech_lead_amendments>\n\n"
     )
