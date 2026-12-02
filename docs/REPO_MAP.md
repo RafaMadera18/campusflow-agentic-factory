@@ -8,6 +8,8 @@
 | `campusflow/api.py` | HTTP adapter |
 | `factory_app/agent.py` | ADK root agent |
 | `docs/FACTORY.md` | Factory design: state machine, gates, agent contracts, known gaps |
+| `docs/DEFENSE.md` | Runbook for the live defense: script, contingencies, what replay covers |
+| `scripts/preflight.py` | Check the machine (key, Docker, cassettes, which model answers) before a demo |
 | `docs/ROLES.md` | The four human roles, who held them and how they rotate |
 | `scripts/refresh_run_summary.py` | Rebuild the traceability and run summary of a finished run |
 | `factory_app/agents.py` | Specialized agents |

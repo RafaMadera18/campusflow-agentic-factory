@@ -28,3 +28,11 @@ A recorded Coder or Test Analyst wrote files through its tools. Replay writes th
 through the same least-privilege tools, so a replayed run produces the same diff.
 
 Cassettes are test data like `runs/`: version the ones that back a demo or a comparison.
+
+## The versioned cassettes
+
+`cr-001`, `cr-002`, `cr-003-v2` and `cr-005` are the recordings of the real runs (all with
+`gemini-3.5-flash-lite`); `cr-003` was a first, superseded attempt and is not kept. What they
+can replay: the planning half of a run (Intake, the Product Owner decision, Planner) and the
+gates, from a clean clone at the commit before the run. The Coder and Test Analyst stages did
+not replay in a clean clone (`CassetteMismatch`); see `docs/DEFENSE.md`.
