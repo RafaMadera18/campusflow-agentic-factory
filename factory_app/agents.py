@@ -22,6 +22,8 @@ from .tools import (
     read_review_file,
     read_scoped_file,
     run_baseline_verification,
+    search_repo,
+    search_review_files,
     write_coder_file,
     write_run_evidence,
     write_test_file,
@@ -51,10 +53,10 @@ def resolve_model(environ: Mapping[str, str] | None = None) -> str:
 
 
 GEMINI_MODEL = resolve_model()
-READ_TOOLS = [list_repo_files, read_scoped_file]
+READ_TOOLS = [list_repo_files, read_scoped_file, search_repo]
 # Reviewer and Security get a read tool that refuses runs/, where the Coder's report lives:
 # independent review means they judge the diff, not the author's account of it.
-REVIEW_TOOLS = [list_review_files, read_review_file]
+REVIEW_TOOLS = [list_review_files, read_review_file, search_review_files]
 
 intake_agent = LlmAgent(
     name="IntakeAgent",
