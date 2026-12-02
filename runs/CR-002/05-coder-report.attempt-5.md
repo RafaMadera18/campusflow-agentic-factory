@@ -1,0 +1,11 @@
+CODER REPORT:
+- **Files Changed:**
+  - `campusflow/errors.py`: Added `AuthorizationError` class inheriting from `CampusFlowError`.
+  - `campusflow/repository.py`: Added `update_event` method and made `connection` a property to properly support database connections and updates.
+  - `campusflow/service.py`: Implemented `modify_event(event_id, actor_id, title=None, capacity=None)` checking event existence, authorization against `event.owner_id` or configurable injected `admins`, re-using validation rules from event creation, and updating via repository.
+  - `campusflow/api.py`: Added `PATCH /events/{event_id}` endpoint requiring `X-User-Id` header, calling `service.modify_event`, and mapping `EventNotFoundError` to 404, `AuthorizationError` to 403, and `InvalidEventError` / `CampusFlowError` to 400.
+  - `tests/product/test_service.py`: Added tests covering AC-CR002.1 through AC-CR002.4 including direct service tests.
+  - `tests/product/test_cr002_api.py`: Added API integration tests for patch endpoint authorization, headers, and error mapping.
+  - `tests/product/test_cr002_extra.py`: Added boundary and negative tests for partial updates, multi-admin sets, empty admin sets, empty actor IDs, and pre-auth 404 checking.
+- **Plan Mapping:** Fully implements all requirements and Tech Lead conditions for CR-002.
+- **Human Decisions Needed:** None.

@@ -1,0 +1,108 @@
+VERIFICATION: FAIL
+
+$ C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Scripts\python.exe -m pytest -q
+exit code: 1
+n.execute(
+            "INSERT INTO events(title, capacity, owner_id) VALUES (?, ?, ?)",
+            (title, capacity, owner_id),
+        )
+E       sqlite3.OperationalError: no such table: events
+
+campusflow\repository.py:41: OperationalError
+__ test_ac_cr002_3_another_normal_user_receives_clear_authorization_failure ___
+
+    def test_ac_cr002_3_another_normal_user_receives_clear_authorization_failure():
+        from campusflow.errors import AuthorizationError
+        service = CampusFlowService(SQLiteCampusFlowRepository())
+>       event = service.create_event("Owner Event", 10, "owner-alice")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\product\test_service.py:86: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+campusflow\service.py:28: in create_event
+    return self.repository.create_event(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <campusflow.repository.SQLiteCampusFlowRepository object at 0x0000021985EDBF50>
+title = 'Owner Event', capacity = 10, owner_id = 'owner-alice'
+
+    def create_event(self, title: str, capacity: int, owner_id: str) -> Event:
+>       cursor = self.connection.execute(
+            "INSERT INTO events(title, capacity, owner_id) VALUES (?, ?, ?)",
+            (title, capacity, owner_id),
+        )
+E       sqlite3.OperationalError: no such table: events
+
+campusflow\repository.py:41: OperationalError
+______ test_ac_cr002_4_authorization_is_enforced_in_service_not_only_api ______
+
+    def test_ac_cr002_4_authorization_is_enforced_in_service_not_only_api():
+        from campusflow.errors import AuthorizationError, EventNotFoundError, InvalidEventError
+        service = CampusFlowService(SQLiteCampusFlowRepository(), admins={"admin-boss"})
+>       event = service.create_event("Event", 10, "alice")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\product\test_service.py:95: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+campusflow\service.py:28: in create_event
+    return self.repository.create_event(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <campusflow.repository.SQLiteCampusFlowRepository object at 0x0000021983FD9160>
+title = 'Event', capacity = 10, owner_id = 'alice'
+
+    def create_event(self, title: str, capacity: int, owner_id: str) -> Event:
+>       cursor = self.connection.execute(
+            "INSERT INTO events(title, capacity, owner_id) VALUES (?, ?, ?)",
+            (title, capacity, owner_id),
+        )
+E       sqlite3.OperationalError: no such table: events
+
+campusflow\repository.py:41: OperationalError
+============================== warnings summary ===============================
+factory_app\workflows.py:6
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\factory_app\workflows.py:6: DeprecationWarning: SequentialAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    planning_pipeline = SequentialAgent(
+
+factory_app\workflows.py:12
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\factory_app\workflows.py:12: DeprecationWarning: ParallelAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    independent_review_pipeline = ParallelAgent(
+
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/product/test_cr002_api.py::test_api_patch_event_owner - sqlite3....
+FAILED tests/product/test_cr002_api.py::test_api_patch_event_admin - sqlite3....
+FAILED tests/product/test_cr002_api.py::test_api_patch_event_unauthorized - s...
+FAILED tests/product/test_cr002_api.py::test_api_patch_event_not_found - sqli...
+FAILED tests/product/test_cr002_api.py::test_api_patch_missing_x_user_id_header
+FAILED tests/product/test_cr002_extra.py::test_ac_cr002_1_boundary_partial_update_owner
+FAILED tests/product/test_cr002_extra.py::test_ac_cr002_2_boundary_multiple_admins_and_empty_admins_default
+FAILED tests/product/test_cr002_extra.py::test_ac_cr002_3_negative_empty_actor_id_and_non_existent_user
+FAILED tests/product/test_cr002_extra.py::test_ac_cr002_4_service_enforces_event_existence_before_authorization
+FAILED tests/product/test_cr003_extra.py::test_ac_cr003_1_first_registration_succeeds
+FAILED tests/product/test_cr003_extra.py::test_ac_cr003_2_duplicate_registration_is_rejected
+FAILED tests/product/test_cr003_extra.py::test_ac_cr003_3_different_users_can_register
+FAILED tests/product/test_known_gaps.py::test_duplicate_registration_is_rejected
+FAILED tests/product/test_service.py::test_create_and_list_event - sqlite3.Op...
+FAILED tests/product/test_service.py::test_register_when_space_is_available
+FAILED tests/product/test_service.py::test_registration_rejects_unknown_event
+FAILED tests/product/test_service.py::test_registration_rejects_when_event_is_full
+FAILED tests/product/test_service.py::test_cancel_existing_registration - sql...
+FAILED tests/product/test_service.py::test_cancel_missing_registration_is_clear
+FAILED tests/product/test_service.py::test_ac_cr002_1_owner_can_modify_own_event
+FAILED tests/product/test_service.py::test_ac_cr002_2_administrator_can_modify_any_event
+FAILED tests/product/test_service.py::test_ac_cr002_3_another_normal_user_receives_clear_authorization_failure
+FAILED tests/product/test_service.py::test_ac_cr002_4_authorization_is_enforced_in_service_not_only_api
+23 failed, 394 passed, 3 warnings in 84.10s (0:01:24)
+
+$ C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Scripts\python.exe -m ruff check campusflow tests factory_app scripts
+exit code: 0
+All checks passed!
+
+$ weakened-tests guard (tests/ compared with HEAD)
+exit code: 0
+no test was removed, weakened or skipped
