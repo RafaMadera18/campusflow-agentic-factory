@@ -1,0 +1,138 @@
+{
+  "change_id": "CR-001",
+  "created_at": "2026-12-02T04:22:58.960982+00:00",
+  "status": "READY_FOR_HUMAN_MERGE",
+  "human_gates": {
+    "requirements": "PENDING",
+    "plan": "APPROVED",
+    "review": "APPROVED",
+    "release": "APPROVED"
+  },
+  "verification": "PASS",
+  "review": "NOT_RUN",
+  "security": "NOT_RUN",
+  "iterations": 1,
+  "history": [
+    {
+      "at": "2026-12-02T04:22:58.960998+00:00",
+      "to": "INTAKE_PENDING",
+      "note": "run created"
+    },
+    {
+      "at": "2026-12-02T04:23:08.124527+00:00",
+      "to": "INTAKE_COMPLETE",
+      "note": "intake recommends PROCEED"
+    },
+    {
+      "at": "2026-12-02T04:24:09.446381+00:00",
+      "to": "AWAITING_PLAN_APPROVAL",
+      "note": "plan written, waiting for a human"
+    },
+    {
+      "at": "2026-12-02T04:25:21.672026+00:00",
+      "to": "PLAN_APPROVED",
+      "note": "plan gate: APPROVED by Rafael Leonardo Madera L\u00f3pez (tech_lead)"
+    },
+    {
+      "at": "2026-12-02T04:26:29.691721+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-02T04:27:40.015342+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 1)"
+    },
+    {
+      "at": "2026-12-02T04:28:48.309567+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 2"
+    },
+    {
+      "at": "2026-12-02T04:30:28.298039+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 2)"
+    },
+    {
+      "at": "2026-12-02T04:30:36.992833+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 3"
+    },
+    {
+      "at": "2026-12-02T04:31:50.769707+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 3)"
+    },
+    {
+      "at": "2026-12-02T04:32:47.179278+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "plan amendment by Rafael Leonardo Madera L\u00f3pez (tech_lead)"
+    },
+    {
+      "at": "2026-12-02T04:32:49.331878+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "resumed: fix batch reset to 0"
+    },
+    {
+      "at": "2026-12-02T04:32:54.393335+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-02T04:34:04.773681+00:00",
+      "to": "VERIFICATION_PASSED",
+      "note": "deterministic verification passed"
+    },
+    {
+      "at": "2026-12-02T04:34:28.834866+00:00",
+      "to": "AWAITING_REVIEW_DECISIONS",
+      "note": "independent review round 1 done: 0 finding(s) await a human"
+    },
+    {
+      "at": "2026-12-02T04:40:22.349869+00:00",
+      "to": "AWAITING_REVIEW_DECISIONS",
+      "note": "finding HF-01 raised by Rafael Leonardo Madera L\u00f3pez (reviewer)"
+    },
+    {
+      "at": "2026-12-02T04:44:02.491181+00:00",
+      "to": "FIX_REQUIRED",
+      "note": "finding HF-01: ACCEPTED by Rafael Leonardo Madera L\u00f3pez (reviewer); fixes authorized for ['HF-01']"
+    },
+    {
+      "at": "2026-12-02T04:44:04.531884+00:00",
+      "to": "FIX_REQUIRED",
+      "note": "fix batch started for ['HF-01']"
+    },
+    {
+      "at": "2026-12-02T04:45:19.576069+00:00",
+      "to": "FIX_VERIFICATION_FAILED",
+      "note": "re-verification failed (fix 1)"
+    },
+    {
+      "at": "2026-12-02T04:46:30.373941+00:00",
+      "to": "FIX_VERIFICATION_PASSED",
+      "note": "re-verification passed"
+    },
+    {
+      "at": "2026-12-02T04:46:52.756851+00:00",
+      "to": "AWAITING_REVIEW_DECISIONS",
+      "note": "independent re-review round 2 done: 0 finding(s) await a human"
+    },
+    {
+      "at": "2026-12-02T04:48:49.172385+00:00",
+      "to": "READY_TO_CONSOLIDATE",
+      "note": "review gate: APPROVED by Rafael Leonardo Madera L\u00f3pez (reviewer)"
+    },
+    {
+      "at": "2026-12-02T04:48:51.215480+00:00",
+      "to": "AWAITING_RELEASE_DECISION",
+      "note": "evidence consolidated (recommendation: READY), waiting for a release decision"
+    },
+    {
+      "at": "2026-12-02T04:49:10.988375+00:00",
+      "to": "READY_FOR_HUMAN_MERGE",
+      "note": "release gate: APPROVED by Rafael Leonardo Madera L\u00f3pez (release_manager)"
+    }
+  ],
+  "review_round": 2
+}

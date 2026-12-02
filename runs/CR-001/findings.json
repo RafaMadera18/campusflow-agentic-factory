@@ -1,0 +1,19 @@
+[
+  {
+    "id": "HF-01",
+    "source": "human",
+    "severity": "MUST_FIX",
+    "title": "Cancelar y promover no es atomico",
+    "evidence": "campusflow/service.py cancel(): el bloque 'with self.repository.connection' no protege nada porque cada metodo del repositorio llama a commit() por su cuenta; si falla la promocion, el usuario cancelado ya fue borrado y el siguiente sigue WAITLISTED con una plaza libre (incumple la condicion de atomicidad del Tech Lead)",
+    "round_opened": 1,
+    "decision": {
+      "decision": "ACCEPTED",
+      "reason": "Hallazgo real: la atomicidad era una condicion del plan y no se cumple. El arreglo debe hacer que la cancelacion y la promocion ocurran en una sola transaccion (sin commit() intermedios) y a\u00f1adir un test que fuerce un fallo en la promocion y compruebe que nada cambia.",
+      "decided_by": "Rafael Leonardo Madera L\u00f3pez",
+      "role": "reviewer",
+      "recorded_at": "2026-12-02T04:44:02.490079+00:00"
+    },
+    "resolution": "RESOLVED",
+    "history": []
+  }
+]

@@ -1,0 +1,218 @@
+VERIFICATION: FAIL
+
+$ C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Scripts\python.exe -m pytest -q
+exit code: 1
+........................................................................ [ 15%]
+........................................................................ [ 31%]
+........................................................................ [ 47%]
+........................................................................ [ 63%]
+........................................................................ [ 78%]
+..............................................................E....E.... [ 94%]
+.........................                                                [100%]
+=================================== ERRORS ====================================
+__ ERROR at setup of test_ac_cr001_5_baseline_behavior_regression_protection __
+file C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\tests\product\test_cr001.py, line 56
+  def test_ac_cr001_5_baseline_behavior_regression_protection(service):
+E       fixture 'service' not found
+>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, platformdirs_isolated, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\tests\product\test_cr001.py:56
+__ ERROR at setup of test_ac_cr001_5_baseline_behavior_regression_protection __
+file C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\tests\product\test_cr001_strengthened.py, line 61
+  def test_ac_cr001_5_baseline_behavior_regression_protection(service):
+E       fixture 'service' not found
+>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, platformdirs_isolated, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\tests\product\test_cr001_strengthened.py:61
+============================== warnings summary ===============================
+factory_app\workflows.py:6
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\factory_app\workflows.py:6: DeprecationWarning: SequentialAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    planning_pipeline = SequentialAgent(
+
+factory_app\workflows.py:12
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\factory_app\workflows.py:12: DeprecationWarning: ParallelAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    independent_review_pipeline = ParallelAgent(
+
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+ERROR tests/product/test_cr001.py::test_ac_cr001_5_baseline_behavior_regression_protection
+ERROR tests/product/test_cr001_strengthened.py::test_ac_cr001_5_baseline_behavior_regression_protection
+455 passed, 3 warnings, 2 errors in 58.55s
+
+$ C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Scripts\python.exe -m ruff check campusflow tests factory_app scripts
+exit code: 1
+F401 [*] `.errors.CapacityReachedError` imported but unused
+ --> campusflow\api.py:7:5
+  |
+5 |     AuthorizationError,
+6 |     CampusFlowError,
+7 |     CapacityReachedError,
+  |     ^^^^^^^^^^^^^^^^^^^^
+8 |     DuplicateRegistrationError,
+9 |     EventNotFoundError,
+  |
+help: Remove unused import: `.errors.CapacityReachedError`
+  |
+6 |     CampusFlowError,
+  -     CapacityReachedError,
+7 |     DuplicateRegistrationError,
+  |
+
+E501 Line too long (111 > 100)
+  --> campusflow\repository.py:86:101
+   |
+84 |     def count_registrations(self, event_id: int) -> int:
+85 |         row = self.connection.execute(
+86 |             "SELECT COUNT(*) AS count FROM registrations WHERE event_id = ? AND status = 'ACTIVE'", (event_id,)
+   |                                                                                                     ^^^^^^^^^^^
+87 |         ).fetchone()
+88 |         return int(row["count"])
+   |
+
+E501 Line too long (101 > 100)
+   --> campusflow\repository.py:99:101
+    |
+ 97 |     def get_registration(self, event_id: int, user_id: str) -> Registration | None:
+ 98 |         row = self.connection.execute(
+ 99 |             "SELECT event_id, user_id, status FROM registrations WHERE event_id = ? AND user_id = ?",
+    |                                                                                                     ^
+100 |             (event_id, user_id),
+101 |         ).fetchone()
+    |
+
+E501 Line too long (135 > 100)
+   --> campusflow\repository.py:115:101
+    |
+113 | â€¦> Registration | None:
+114 | â€¦
+115 | â€¦egistrations WHERE event_id = ? AND status = 'WAITLISTED' ORDER BY id ASC LIMIT 1",
+    |                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+116 | â€¦
+117 | â€¦
+    |
+
+F401 [*] `.errors.CapacityReachedError` imported but unused
+ --> campusflow\service.py:3:5
+  |
+1 | from .errors import (
+2 |     AuthorizationError,
+3 |     CapacityReachedError,
+  |     ^^^^^^^^^^^^^^^^^^^^
+4 |     DuplicateRegistrationError,
+5 |     EventNotFoundError,
+  |
+help: Remove unused import: `.errors.CapacityReachedError`
+  |
+2 |     AuthorizationError,
+  -     CapacityReachedError,
+3 |     DuplicateRegistrationError,
+  |
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> tests\product\test_cr001.py:1:1
+  |
+1 | / import pytest
+2 | | from campusflow.repository import SQLiteCampusFlowRepository
+3 | | from campusflow.service import CampusFlowService
+  | |________________________________________________^
+help: Organize imports
+  |
+1 | import pytest
+2 +
+3 | from campusflow.repository import SQLiteCampusFlowRepository
+  |
+
+F401 [*] `pytest` imported but unused
+ --> tests\product\test_cr001.py:1:8
+  |
+1 | import pytest
+  |        ^^^^^^
+2 | from campusflow.repository import SQLiteCampusFlowRepository
+3 | from campusflow.service import CampusFlowService
+  |
+help: Remove unused import: `pytest`
+  |
+  - import pytest
+1 | from campusflow.repository import SQLiteCampusFlowRepository
+  |
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> tests\product\test_cr001_strengthened.py:1:1
+  |
+1 | / import pytest
+2 | | from campusflow.repository import SQLiteCampusFlowRepository
+3 | | from campusflow.service import CampusFlowService
+4 | | from campusflow.errors import CapacityReachedError
+  | |__________________________________________________^
+help: Organize imports
+  |
+1 | import pytest
+2 +
+3 + from campusflow.errors import CapacityReachedError
+4 | from campusflow.repository import SQLiteCampusFlowRepository
+5 | from campusflow.service import CampusFlowService
+  - from campusflow.errors import CapacityReachedError
+6 |
+  |
+
+F401 [*] `pytest` imported but unused
+ --> tests\product\test_cr001_strengthened.py:1:8
+  |
+1 | import pytest
+  |        ^^^^^^
+2 | from campusflow.repository import SQLiteCampusFlowRepository
+3 | from campusflow.service import CampusFlowService
+  |
+help: Remove unused import: `pytest`
+  |
+  - import pytest
+1 | from campusflow.repository import SQLiteCampusFlowRepository
+  |
+
+E501 Line too long (115 > 100)
+  --> tests\product\test_cr001_strengthened.py:39:101
+   |
+38 | def test_ac_cr001_4_cancellation_promotes_first_waiting_user():
+39 |     """AC-CR001.4: Cancellation promotes first waiting user (FIFO) and WAITLISTED cancellation does not promote."""
+   |                                                                                                     ^^^^^^^^^^^^^^^
+40 |     service = CampusFlowService(SQLiteCampusFlowRepository())
+41 |     event = service.create_event("Event A", 1, "owner-1")
+   |
+
+E501 Line too long (130 > 100)
+  --> tests\product\test_cr001_strengthened.py:73:101
+   |
+72 | def test_capacity_reached_error_preserved():
+73 |     """Verify that CapacityReachedError is preserved in errors module even if service no longer raises it directly on register."""
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+74 |     assert issubclass(CapacityReachedError, Exception)
+   |
+
+F401 [*] `campusflow.errors.CapacityReachedError` imported but unused
+ --> tests\product\test_service.py:4:5
+  |
+3 | from campusflow.errors import (
+4 |     CapacityReachedError,
+  |     ^^^^^^^^^^^^^^^^^^^^
+5 |     EventNotFoundError,
+6 |     InvalidEventError,
+  |
+help: Remove unused import: `campusflow.errors.CapacityReachedError`
+  |
+3 | from campusflow.errors import (
+  -     CapacityReachedError,
+4 |     EventNotFoundError,
+  |
+
+Found 12 errors.
+[*] 7 fixable with `--fix`.
+
+$ weakened-tests guard (tests/ compared with HEAD)
+exit code: 0
+no test was removed, weakened or skipped

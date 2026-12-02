@@ -1,0 +1,37 @@
+{
+  "tasks": [
+    {
+      "id": "TASK-01",
+      "acceptance_criteria": [
+        "AC-CR001.1",
+        "AC-CR001.2",
+        "AC-CR001.3",
+        "AC-CR001.4",
+        "AC-CR001.5"
+      ],
+      "files": [
+        "campusflow/domain.py",
+        "campusflow/repository.py",
+        "campusflow/service.py",
+        "campusflow/api.py"
+      ],
+      "description": "Update domain, repository schema and methods, service registration and cancellation promotion logic, and API models for waitlist support."
+    },
+    {
+      "id": "TASK-02",
+      "acceptance_criteria": [
+        "AC-CR001.1",
+        "AC-CR001.2",
+        "AC-CR001.3",
+        "AC-CR001.4",
+        "AC-CR001.5"
+      ],
+      "files": [
+        "tests/product/test_service.py",
+        "tests/product/test_cr001.py"
+      ],
+      "description": "Add deterministic product tests covering below capacity, full event waitlisting, FIFO waitlist order, cancellation promotion, and regression protection."
+    }
+  ],
+  "problems": []
+}
