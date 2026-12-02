@@ -1,0 +1,19 @@
+{
+  "tasks": [
+    {
+      "id": "TASK-01",
+      "acceptance_criteria": [
+        "AC-CR004.1",
+        "AC-CR004.2",
+        "AC-CR004.3"
+      ],
+      "files": [
+        "campusflow/service.py",
+        "campusflow/api.py",
+        "tests/product/test_cr004_csv_export.py"
+      ],
+      "description": "Implement CSV export service method, API endpoint with 404 handling for unknown events, header + active rows formatting, CSV escaping, and automated test suite."
+    }
+  ],
+  "problems": []
+}

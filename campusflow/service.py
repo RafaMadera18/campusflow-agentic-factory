@@ -1,3 +1,6 @@
+import csv
+import io
+
 from .errors import (
     AuthorizationError,
     DuplicateRegistrationError,
@@ -60,6 +63,27 @@ class CampusFlowService:
 
     def list_events(self):
         return self.repository.list_events()
+
+    def export_registrations_csv(self, event_id: int, actor_id: str) -> str:
+        event = self.repository.get_event(event_id)
+        if event is None:
+            raise EventNotFoundError(f"event {event_id} not found")
+        if actor_id != event.owner_id and actor_id not in self.admins:
+            raise AuthorizationError(
+                f"user {actor_id!r} is not authorized to export registrations for event {event_id}"
+            )
+        registrations = self.repository.list_registrations(event_id)
+        active_regs = [r for r in registrations if r.status == "ACTIVE"]
+
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow(["event_id", "user_id", "status"])
+        for reg in active_regs:
+            uid = reg.user_id
+            if uid and uid[0] in ("=", "+", "-", "@"):
+                uid = "'" + uid
+            writer.writerow([reg.event_id, uid, reg.status])
+        return output.getvalue()
 
     def register(self, event_id: int, user_id: str):
         event = self.repository.get_event(event_id)
