@@ -1,0 +1,9 @@
+{
+  "change_id": "CR-001",
+  "gate": "release",
+  "decision": "APPROVED",
+  "reason": "Release aprobado: 5 AC cubiertos, verificaci\u00f3n PASS (465 tests), 1 hallazgo humano (atomicidad de cancelar y promover) corregido y reconfirmado por el Reviewer; sin hallazgos abiertos. Seguimientos fuera de alcance: migraci\u00f3n de bases existentes con ALTER TABLE silencioso, Semgrep no corre en Windows",
+  "decided_by": "Rafael Leonardo Madera L\u00f3pez",
+  "role": "release_manager",
+  "recorded_at": "2026-12-02T04:49:10.987859+00:00"
+}

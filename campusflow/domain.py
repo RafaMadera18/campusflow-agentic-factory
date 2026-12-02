@@ -13,3 +13,5 @@ class Event:
 class Registration:
     event_id: int
     user_id: str
+    status: str = "ACTIVE"
+
