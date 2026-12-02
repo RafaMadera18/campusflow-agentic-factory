@@ -65,8 +65,11 @@
 - `12-re-verification.attempt-1.txt`
 - `12-re-verification.txt`
 - `13-re-review.md`
+- `15-release-decision.json`
 - `context-manifest.json`
+- `factory-run.json`
 - `factory-state.json`
 - `findings.json`
 - `tasks.json`
+- `traceability.attempt-1.md`
 - `traceability.md`

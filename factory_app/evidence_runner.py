@@ -8,6 +8,7 @@ and from the repository, so the Release Manager decides from facts and not from 
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,6 +25,10 @@ REQUIRED_EVIDENCE = (
     "10-human-review-decisions.json",
 )
 SUMMARY_FILE = "14-evidence-summary.md"
+REVIEW_GROUPS = {  # which report and which finding sources make up each independent review
+    "review": ("08-review-report.md", ("reviewer", "human", "scope")),
+    "security": ("09-security-report.md", ("security", "scanner")),
+}
 
 
 @dataclass(frozen=True)
@@ -64,17 +69,107 @@ def run_evidence(
     )
     run_state.save_state(change_id, state, runs_dir)
     # Written after the transition so the file shows the state the Release Manager sees.
-    run_state.write_evidence(folder, "factory-run.json", _render_run_json(state, data, advice))
+    run_state.write_evidence(
+        folder, "factory-run.json", _render_run_json(folder, state, data, advice)
+    )
     return EvidenceResult(change_id, run_state.AWAITING_RELEASE_DECISION, advice["recommendation"])
 
 
-def _render_run_json(state: dict, data: dict, advice: dict) -> str:
+def refresh_summary(change_id: str, runs_dir: Path = run_state.RUNS_DIR) -> dict:
+    """Rebuild the derived summary of a finished run after the accuracy fixes.
+
+    Only ``traceability.md``, ``14-evidence-summary.md`` and ``factory-run.json`` are rewritten,
+    from the traceability already stored in ``factory-run.json`` and the evidence files of the
+    run. The old versions are archived (``*.attempt-N``) and the decisions, reports and findings
+    are not touched. Tests of the factory are dropped from the coverage; nothing is added.
+    """
+    change_id = change_id.upper()
+    folder = run_state.run_folder(change_id, runs_dir)
+    state = run_state.load_state(change_id, runs_dir)
+    stored = json.loads((folder / "factory-run.json").read_text(encoding="utf-8"))
+    data = stored["traceability"]
+    for criterion in data["acceptance_criteria"]:
+        criterion["tests"] = [t for t in criterion["tests"] if traceability.is_product_test(t)]
+    data["uncovered_acceptance_criteria"] = [
+        c["id"] for c in data["acceptance_criteria"] if not c["tests"]
+    ]
+    advice = traceability.recommend(state["verification"], data)
+    run_state.write_evidence(folder, "traceability.md", traceability.render_traceability(data))
+    run_state.write_evidence(folder, SUMMARY_FILE, _render_summary(folder, state, data, advice))
+    run_state.write_evidence(
+        folder, "factory-run.json", _render_run_json(folder, state, data, advice)
+    )
+    return advice
+
+
+def _render_run_json(folder: Path, state: dict, data: dict, advice: dict) -> str:
+    """The run summary: the state plus what the evidence of the run shows.
+
+    ``verification``, ``review`` and ``security`` are computed from the files the run wrote, not
+    copied from the state, which only says whether verification passed.
+    """
     run = {
         **state,
+        "verification": verification_summary(folder, state["verification"]),
+        "review": review_summary(folder, "review"),
+        "security": review_summary(folder, "security"),
         "traceability": data,
         "recommendation": advice,  # a suggestion; the decision is in 15-release-decision.json
     }
     return json.dumps(run, indent=2) + "\n"
+
+
+def verification_summary(folder: Path, status: str) -> dict:
+    """Status, tests and lint of the LAST verification (the re-verification if there was a fix).
+
+    A number the evidence does not show is ``None``: nothing is invented.
+    """
+    folder = Path(folder)
+    path = folder / "12-re-verification.txt"
+    if not path.is_file():
+        path = folder / "07-verification.txt"
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    passed = re.search(r"(\d+) passed", text)
+    failed = re.search(r"(\d+) failed", text)
+    if "All checks passed" in text:
+        lint = "PASS"
+    elif re.search(r"Found \d+ errors?", text):
+        lint = "FAIL"
+    else:
+        lint = "NOT_RUN"
+    return {
+        "status": status,
+        "tests_passed": int(passed.group(1)) if passed else None,
+        "tests_failed": int(failed.group(1)) if failed else (0 if passed else None),
+        "lint": lint,
+    }
+
+
+def review_summary(folder: Path, group: str) -> dict:
+    """What an independent review (``review`` or ``security``) found, from the findings index.
+
+    ``open_must_fix`` counts MUST_FIX findings that no fix resolved and no human rejected as
+    invalid; a deferred one stays open, because the risk is accepted and not removed.
+    """
+    report, sources = REVIEW_GROUPS[group]
+    folder = Path(folder)
+    if not (folder / report).is_file():
+        return {"status": "NOT_RUN"}
+    mine = [f for f in findings.load_findings(folder) if f["source"] in sources]
+    must = [f for f in mine if f["severity"] == "MUST_FIX"]
+    open_must = [f for f in must if _still_open(f)]
+    return {
+        "status": "FINDINGS_OPEN" if open_must else "PASS",
+        "must_fix": len(must),
+        "should_fix": sum(f["severity"] == "SHOULD_FIX" for f in mine),
+        "open_must_fix": len(open_must),
+    }
+
+
+def _still_open(finding: dict) -> bool:
+    decision = finding["decision"]
+    rejected = bool(decision) and decision["decision"] == "REJECTED"
+    return finding["resolution"] != "RESOLVED" and not rejected
 
 
 def _render_summary(folder: Path, state: dict, data: dict, advice: dict) -> str:

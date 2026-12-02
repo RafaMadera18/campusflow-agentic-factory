@@ -83,8 +83,11 @@
 - `08-review-report.md`
 - `09-security-report.md`
 - `10-human-review-decisions.json`
+- `15-release-decision.json`
 - `context-manifest.json`
+- `factory-run.json`
 - `factory-state.json`
 - `findings.json`
 - `tasks.json`
+- `traceability.attempt-1.md`
 - `traceability.md`
