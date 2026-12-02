@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from .errors import (
@@ -85,3 +85,21 @@ def cancel(event_id: int, user_id: str):
         service.cancel(event_id, user_id)
     except (EventNotFoundError, RegistrationNotFoundError) as exc:
         raise HTTPException(404, str(exc)) from exc
+
+
+@app.get("/events/{event_id}/registrations/export")
+def export_registrations_csv(
+    event_id: int,
+    x_user_id: str | None = Header(default=None, alias="X-User-Id"),
+):
+    if not x_user_id:
+        raise HTTPException(400, "X-User-Id header is required")
+    try:
+        csv_data = service.export_registrations_csv(event_id=event_id, actor_id=x_user_id)
+        return Response(content=csv_data, media_type="text/csv")
+    except EventNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except AuthorizationError as exc:
+        raise HTTPException(403, str(exc)) from exc
+    except CampusFlowError as exc:
+        raise HTTPException(400, str(exc)) from exc
