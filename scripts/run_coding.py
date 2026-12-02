@@ -50,8 +50,9 @@ def main() -> None:
 
     print(
         f"STOPPED: the Verification Gate is still red after {MAX_FIX_ATTEMPTS} fix retries.\n"
-        f"Read runs/{result.change_id}/07-verification.txt and intervene as a human. Running\n"
-        f"this script again starts a fresh fix batch from the current diff."
+        f"Read runs/{result.change_id}/07-verification.txt and intervene as a human. Give the\n"
+        f"agents new guidance with scripts/amend_plan.py, then run this script again: it\n"
+        f"starts a fresh fix batch from the current diff."
     )
 
 

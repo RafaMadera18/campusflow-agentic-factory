@@ -80,7 +80,8 @@ Rules:
 | `reviewer` | `review` | `AWAITING_REVIEW_DECISIONS` | one decision **per finding**: `ACCEPTED`, `REJECTED`, `MODIFIED`, `DEFERRED` (`scripts/decide_finding.py`); then the gate itself: `APPROVED` or `REJECTED` | `10-human-review-decisions.json` (a log of every decision) |
 | `release_manager` | `release` | `AWAITING_RELEASE_DECISION` | `APPROVED` → `READY_FOR_HUMAN_MERGE`, `REJECTED` → `NOT_READY`, or `MODIFIED` / `DEFERRED` (keeps waiting) | `15-release-decision.json` |
 
-Only a person can record a decision (`scripts/approve_gate.py`, `scripts/decide_finding.py`),
+Only a person can record a decision (`scripts/approve_gate.py`, `scripts/decide_finding.py`,
+`scripts/amend_plan.py`),
 and every decision needs `--by` and `--role`. A wrong role, a wrong status or an empty reason
 is refused. On the review gate:
 
@@ -155,6 +156,14 @@ Additional contract rules enforced in code:
   They are recorded in `04-human-plan-approval.json`, the Coder is told it may change them, the
   scope check does not flag them and the traceability lists them as added by the Tech Lead.
   Files nobody named are still flagged. Explicit and auditable, instead of reading free text.
+- When the Verification Gate stays red after the Coder spent its retries, re-running the stage
+  alone gives the agent nothing new. The Tech Lead can add guidance with
+  `scripts/amend_plan.py CR-002 "<what to do differently>" --by <name> --role tech_lead`
+  (`--scope-files` is accepted too). It is only allowed while the run is `VERIFICATION_FAILED` or
+  `FIX_VERIFICATION_FAILED`, needs an APPROVED plan, and never edits the approval: each amendment
+  is a new signed entry in `04b-plan-amendments.json` and the status does not change. The Coder,
+  the Test Analyst and the fix Coder receive them in a `<tech_lead_amendments>` section after the
+  conditions, and the scope check honors the files they add.
 - The independent reviewers read `docs/ARCHITECTURE.md`, which holds only the product
   architecture (about 1,200 characters); the factory design is in this file. Keeping them apart
   cut what each reviewer reads by roughly half, and a test (`test_review_context.py`) fails if

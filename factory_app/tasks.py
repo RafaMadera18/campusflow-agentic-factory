@@ -145,16 +145,28 @@ def load_problems(folder: Path) -> list[str]:
 
 
 def load_extra_scope(folder: Path) -> list[str]:
-    """Files the Tech Lead put in scope when approving the plan (``--scope-files``).
+    """Files the Tech Lead put in scope: in the approval (``--scope-files``) or an amendment.
 
     The conditions of an approval can require changes the plan never listed, such as a 409 in
-    the API. Naming those files in the approval is explicit and auditable; trying to read them
-    out of free text would not be. Only an APPROVED decision counts.
+    the API. Naming those files explicitly is auditable; trying to read them out of free text
+    would not be. Only an APPROVED decision counts, and amendments only add to it.
     """
-    path = Path(folder) / "04-human-plan-approval.json"
+    folder = Path(folder)
+    path = folder / "04-human-plan-approval.json"
     if not path.is_file():
         return []
     decision = json.loads(path.read_text(encoding="utf-8"))
     if decision.get("decision") != "APPROVED":
         return []
-    return list(decision.get("scope_files", []))
+    files = list(decision.get("scope_files", []))
+    for amendment in load_amendments(folder):
+        files.extend(name for name in amendment.get("scope_files", []) if name not in files)
+    return files
+
+
+def load_amendments(folder: Path) -> list[dict]:
+    """The Tech Lead's amendments to the approved plan, oldest first (none if there are none)."""
+    path = Path(folder) / "04b-plan-amendments.json"
+    if not path.is_file():
+        return []
+    return json.loads(path.read_text(encoding="utf-8")).get("decisions", [])
