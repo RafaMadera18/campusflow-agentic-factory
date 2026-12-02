@@ -1,0 +1,15 @@
+{
+  "change_id": "CR-004",
+  "decisions": [
+    {
+      "change_id": "CR-004",
+      "gate": "review",
+      "finding_id": null,
+      "decision": "APPROVED",
+      "reason": "Review sin hallazgos; verificaci\u00f3n PASS (585 tests), Semgrep por Docker PASS. Seguimiento fuera de alcance: la neutralizaci\u00f3n de f\u00f3rmulas no cubre user_id que empiece con tabulador o retorno de carro (SHOULD_FIX, no se levant\u00f3 como hallazgo). Aprobaci\u00f3n de Carlos transmitida por Rafael Leonardo Madera L\u00f3pez en el ensayo.",
+      "decided_by": "Carlos Israel Ruz Ruz",
+      "role": "reviewer",
+      "recorded_at": "2026-12-02T23:17:05.294513+00:00"
+    }
+  ]
+}
