@@ -17,6 +17,20 @@ human decision in `runs/` carries that name in all four roles. The factory enfor
 each decision (a wrong role is refused) but cannot tell whether one person plays them all. The
 rotation below starts with the next runs.
 
+## First rotated run: CR-004 (rehearsal)
+
+| Role | Who | Decision recorded |
+|---|---|---|
+| `product_owner` | Rafael Leonardo Madera López | none needed: the Intake found nothing to clarify |
+| `tech_lead` | Carlos Israel Ruz Ruz | approved the plan with conditions (owner or administrator only, formula injection) |
+| `reviewer` | Carlos Israel Ruz Ruz | approved the review; no finding was raised |
+| `release_manager` | Rafael Leonardo Madera López | approved the release |
+
+Carlos's two decisions were taken in a session with Rafael, who passed them on, and the
+operator of the factory typed them with Carlos's name. Each reason says so. It is a rehearsal
+of the rotation, not yet two people at two keyboards; for the defense each person types their
+own decisions.
+
 ## Rotation from now on
 
 | Run | `product_owner` | `tech_lead` | `reviewer` | `release_manager` |
