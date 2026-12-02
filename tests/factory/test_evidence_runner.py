@@ -400,3 +400,165 @@ def test_a_criterion_left_without_tests_by_the_refresh_is_reported(runs_dir, tmp
     run = json.loads(path.read_text(encoding="utf-8"))
     assert run["traceability"]["uncovered_acceptance_criteria"] == ["AC-CR001.2"]
     assert advice["recommendation"] == "NOT READY"
+
+
+# --- the shape the project shows: roles, stages, evidence, readable decisions, time ----
+
+
+def test_the_run_summary_has_the_stages_and_the_gates_by_role(runs_dir, tmp_path, repo):
+    folder = create_ready_run(runs_dir, tmp_path)
+    (folder / "05-coder-report.md").write_text("report", encoding="utf-8")
+    cover(repo, "ac_cr001_1_active", "ac_cr001_2_waitlisted")
+    state = run_state.load_state("CR-001", runs_dir)
+    state["human_gates"].update({"plan": "APPROVED", "review": "APPROVED"})
+    run_state.save_state("CR-001", state, runs_dir)
+
+    consolidate(runs_dir, repo)
+
+    run = json.loads((folder / "factory-run.json").read_text(encoding="utf-8"))
+    assert run["plan"] == "APPROVED" and run["requirements"] == "NOT_REQUIRED"
+    assert run["implementation"] == "COMPLETE" and run["test_analysis"] == "NOT_RUN"
+    assert run["human_gates"] == {
+        "product_owner": "NOT_REQUIRED",
+        "tech_lead": "APPROVED",
+        "reviewer": "APPROVED",
+        "release_manager": "PENDING",
+    }
+    assert run["evidence"] == {
+        "status": "CONSOLIDATED",
+        "summary": "14-evidence-summary.md",
+        "traceability": "traceability.md",
+        "run_summary": "factory-run.json",
+    }
+
+
+def test_the_state_file_keeps_its_gates_by_name(runs_dir, tmp_path, repo):
+    create_ready_run(runs_dir, tmp_path)
+    consolidate(runs_dir, repo)
+
+    gates = run_state.load_state("CR-001", runs_dir)["human_gates"]
+
+    assert set(gates) == {"requirements", "plan", "review", "release"}
+
+
+def test_security_findings_are_also_counted_as_high_and_medium(runs_dir, tmp_path, repo):
+    folder = create_ready_run(runs_dir, tmp_path)
+
+    consolidate(runs_dir, repo)
+
+    security = json.loads((folder / "factory-run.json").read_text(encoding="utf-8"))["security"]
+    assert security["high"] == security["must_fix"] == 1
+    assert security["medium"] == security["should_fix"] == 0
+
+
+def test_the_run_summary_has_an_approximate_timing(runs_dir, tmp_path, repo):
+    folder = create_ready_run(runs_dir, tmp_path)
+
+    consolidate(runs_dir, repo)
+
+    timing = json.loads((folder / "factory-run.json").read_text(encoding="utf-8"))["timing"]
+    assert timing["approximate"] is True
+    assert timing["elapsed_seconds"] >= 0 and timing["started_at"] <= timing["last_event_at"]
+
+
+def test_the_time_of_a_run_is_split_between_the_factory_and_the_people():
+    def at(minute):
+        return f"2026-12-01T10:{minute:02d}:00+00:00"
+
+    state = {"history": [
+        {"at": at(0), "to": "INTAKE_PENDING", "note": "run created"},
+        {"at": at(1), "to": "AWAITING_PLAN_APPROVAL", "note": "plan written"},
+        {"at": at(11), "to": "PLAN_APPROVED", "note": "plan gate: APPROVED by Rafa (tech_lead)"},
+        {"at": at(14), "to": "CODING_COMPLETE", "note": "coder iteration 1"},
+        {"at": at(20), "to": "CODING_COMPLETE", "note": "plan amendment by Rafa (tech_lead)"},
+    ]}
+
+    timing = run_state.timing_summary(state)
+
+    assert timing["elapsed_seconds"] == 20 * 60
+    assert timing["automatic_seconds"] == (1 + 3) * 60
+    assert timing["human_seconds"] == (10 + 6) * 60
+
+
+def test_amendments_and_raised_findings_count_as_human_interventions():
+    from factory_app import evals
+
+    for note in (
+        "plan gate: APPROVED by Rafa (tech_lead)",
+        "finding RF-01: ACCEPTED by Rafa (reviewer)",
+        "finding HF-01 raised by Rafa (reviewer)",
+        "plan amendment by Rafa (tech_lead)",
+    ):
+        assert evals.HUMAN_DECISION_NOTE.match(note), note
+    assert not evals.HUMAN_DECISION_NOTE.match("coder iteration 1")
+
+
+def test_a_decision_also_leaves_a_readable_markdown(runs_dir, tmp_path):
+    source = tmp_path / "CR-001.md"
+    source.write_text("# CR-001", encoding="utf-8")
+    run_state.create_run("CR-001", source, runs_dir)
+    folder = run_state.run_folder("CR-001", runs_dir)
+    state = run_state.load_state("CR-001", runs_dir)
+    run_state.transition(state, run_state.AWAITING_PLAN_APPROVAL, "test setup")
+    run_state.save_state("CR-001", state, runs_dir)
+
+    run_state.record_decision(
+        "CR-001", "plan", "APPROVED", "Looks right, with conditions", decided_by="Rafa",
+        role="tech_lead", runs_dir=runs_dir, scope_files=["campusflow/api.py"],
+    )
+
+    text = (folder / "04-human-plan-approval.md").read_text(encoding="utf-8")
+    assert text.startswith("# Human decision on the plan (Tech Lead)")
+    assert "**decided_by**: Rafa" in text and "Looks right, with conditions" in text
+    assert "**scope_files**: campusflow/api.py" in text
+    assert (folder / "04-human-plan-approval.json").is_file()  # the record is still the JSON
+
+
+def test_a_log_of_decisions_lists_every_entry_in_the_markdown(in_review_run):
+    runs_dir, folder = in_review_run
+
+    run_state.record_finding_decision(
+        "CR-001", "RF-01", "ACCEPTED", "real", decided_by="Ana", role="reviewer",
+        runs_dir=runs_dir,
+    )
+
+    text = (folder / "10-human-review-decisions.md").read_text(encoding="utf-8")
+    assert "RF-01: ACCEPTED" in text and "**decided_by**: Ana" in text
+
+
+@pytest.fixture
+def in_review_run(runs_dir, tmp_path):
+    source = tmp_path / "CR-001.md"
+    source.write_text("# CR-001", encoding="utf-8")
+    run_state.create_run("CR-001", source, runs_dir)
+    folder = run_state.run_folder("CR-001", runs_dir)
+    index = []
+    findings.add_findings(
+        index,
+        [{"id": "RF-01", "source": "reviewer", "severity": "MUST_FIX", "title": "t",
+          "evidence": "e"}],
+        review_round=1,
+    )
+    findings.save_findings(folder, index)
+    state = run_state.load_state("CR-001", runs_dir)
+    run_state.transition(state, run_state.AWAITING_REVIEW_DECISIONS, "test setup")
+    run_state.save_state("CR-001", state, runs_dir)
+    return runs_dir, folder
+
+
+def test_refreshing_a_finished_run_also_writes_the_readable_decisions(runs_dir, tmp_path, repo):
+    folder = create_ready_run(runs_dir, tmp_path)
+    cover(repo, "ac_cr001_1_active", "ac_cr001_2_waitlisted")
+    consolidate(runs_dir, repo)
+    (folder / "15-release-decision.json").write_text(
+        json.dumps({"change_id": "CR-001", "gate": "release", "decision": "APPROVED",
+                    "reason": "evidence is complete", "decided_by": "Rafa",
+                    "role": "release_manager"}),
+        encoding="utf-8",
+    )
+
+    evidence_runner.refresh_summary("CR-001", runs_dir)
+
+    assert "evidence is complete" in (folder / "15-release-decision.md").read_text(
+        encoding="utf-8"
+    )

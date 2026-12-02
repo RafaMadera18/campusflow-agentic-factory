@@ -3,10 +3,10 @@
   "created_at": "2026-12-02T04:22:58.960982+00:00",
   "status": "READY_FOR_HUMAN_MERGE",
   "human_gates": {
-    "requirements": "PENDING",
-    "plan": "APPROVED",
-    "review": "APPROVED",
-    "release": "APPROVED"
+    "product_owner": "NOT_REQUIRED",
+    "tech_lead": "APPROVED",
+    "reviewer": "APPROVED",
+    "release_manager": "APPROVED"
   },
   "verification": {
     "status": "PASS",
@@ -24,7 +24,9 @@
     "status": "PASS",
     "must_fix": 0,
     "should_fix": 0,
-    "open_must_fix": 0
+    "open_must_fix": 0,
+    "high": 0,
+    "medium": 0
   },
   "iterations": 1,
   "history": [
@@ -150,6 +152,24 @@
     }
   ],
   "review_round": 2,
+  "requirements": "NOT_REQUIRED",
+  "plan": "APPROVED",
+  "implementation": "COMPLETE",
+  "test_analysis": "COMPLETE",
+  "evidence": {
+    "status": "CONSOLIDATED",
+    "summary": "14-evidence-summary.md",
+    "traceability": "traceability.md",
+    "run_summary": "factory-run.json"
+  },
+  "timing": {
+    "approximate": true,
+    "started_at": "2026-12-02T04:22:58.960998+00:00",
+    "last_event_at": "2026-12-02T04:49:10.988375+00:00",
+    "elapsed_seconds": 1572,
+    "automatic_seconds": 734,
+    "human_seconds": 838
+  },
   "traceability": {
     "change_id": "CR-001",
     "acceptance_criteria": [
