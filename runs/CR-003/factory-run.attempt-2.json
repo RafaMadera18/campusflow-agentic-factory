@@ -1,0 +1,266 @@
+{
+  "change_id": "CR-003",
+  "created_at": "2026-12-01T03:21:47.613698+00:00",
+  "status": "READY_FOR_HUMAN_MERGE",
+  "human_gates": {
+    "requirements": "PENDING",
+    "plan": "APPROVED",
+    "review": "APPROVED",
+    "release": "APPROVED"
+  },
+  "verification": {
+    "status": "PASS",
+    "tests_passed": 376,
+    "tests_failed": 0,
+    "lint": "PASS"
+  },
+  "review": {
+    "status": "PASS",
+    "must_fix": 0,
+    "should_fix": 2,
+    "open_must_fix": 0
+  },
+  "security": {
+    "status": "PASS",
+    "must_fix": 0,
+    "should_fix": 0,
+    "open_must_fix": 0
+  },
+  "iterations": 1,
+  "history": [
+    {
+      "at": "2026-12-01T03:21:47.613721+00:00",
+      "to": "INTAKE_PENDING",
+      "note": "run created"
+    },
+    {
+      "at": "2026-12-01T04:32:37.679645+00:00",
+      "to": "INTAKE_COMPLETE",
+      "note": "intake recommends PROCEED"
+    },
+    {
+      "at": "2026-12-01T04:32:45.313733+00:00",
+      "to": "AWAITING_PLAN_APPROVAL",
+      "note": "plan written, waiting for a human"
+    },
+    {
+      "at": "2026-12-01T17:37:08.257519+00:00",
+      "to": "PLAN_APPROVED",
+      "note": "plan gate: APPROVED by Rafael Leonardo Madera L\u00f3pez (tech_lead)"
+    },
+    {
+      "at": "2026-12-01T17:40:24.905467+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-01T17:41:17.055822+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 1)"
+    },
+    {
+      "at": "2026-12-01T17:41:27.997083+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 2"
+    },
+    {
+      "at": "2026-12-01T17:57:54.821707+00:00",
+      "to": "PLAN_APPROVED",
+      "note": "restarted at the request of Rafael Leonardo Madera Lopez (tech_lead): the first Coder attempt rewrote service.py whole and imported a module that does not exist; its evidence is archived as *.attempt-N"
+    },
+    {
+      "at": "2026-12-01T17:59:09.754498+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-01T18:00:05.549252+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 1)"
+    },
+    {
+      "at": "2026-12-01T18:00:12.219817+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 2"
+    },
+    {
+      "at": "2026-12-01T18:01:54.323927+00:00",
+      "to": "VERIFICATION_PASSED",
+      "note": "deterministic verification passed"
+    },
+    {
+      "at": "2026-12-01T18:06:20.768785+00:00",
+      "to": "AWAITING_REVIEW_DECISIONS",
+      "note": "independent review round 1 done: 2 finding(s) await a human"
+    },
+    {
+      "at": "2026-12-01T21:54:10.237060+00:00",
+      "to": "AWAITING_REVIEW_DECISIONS",
+      "note": "finding SCOPE-01: REJECTED by Rafael Leonardo Madera L\u00f3pez (reviewer)"
+    },
+    {
+      "at": "2026-12-01T21:54:12.620374+00:00",
+      "to": "AWAITING_REVIEW_DECISIONS",
+      "note": "finding SCOPE-02: REJECTED by Rafael Leonardo Madera L\u00f3pez (reviewer)"
+    },
+    {
+      "at": "2026-12-01T22:01:52.380909+00:00",
+      "to": "READY_TO_CONSOLIDATE",
+      "note": "review gate: APPROVED by Rafael Leonardo Madera L\u00f3pez (reviewer)"
+    },
+    {
+      "at": "2026-12-01T22:01:58.433521+00:00",
+      "to": "AWAITING_RELEASE_DECISION",
+      "note": "evidence consolidated (recommendation: READY), waiting for a release decision"
+    },
+    {
+      "at": "2026-12-01T22:04:18.812743+00:00",
+      "to": "READY_FOR_HUMAN_MERGE",
+      "note": "release gate: APPROVED by Rafael Leonardo Madera L\u00f3pez (release_manager)"
+    }
+  ],
+  "review_round": 1,
+  "traceability": {
+    "change_id": "CR-003",
+    "acceptance_criteria": [
+      {
+        "id": "AC-CR003.1",
+        "text": "first registration succeeds.",
+        "tasks": [
+          "TASK-01"
+        ],
+        "code": [
+          "campusflow/errors.py",
+          "campusflow/service.py"
+        ],
+        "tests": [
+          "tests/product/test_cr003_extra.py::test_ac_cr003_1_first_registration_succeeds",
+          "tests/product/test_known_gaps.py::test_duplicate_registration_is_rejected"
+        ],
+        "findings": []
+      },
+      {
+        "id": "AC-CR003.2",
+        "text": "duplicate registration is rejected clearly.",
+        "tasks": [
+          "TASK-01"
+        ],
+        "code": [
+          "campusflow/errors.py",
+          "campusflow/service.py"
+        ],
+        "tests": [
+          "tests/product/test_cr003_extra.py::test_ac_cr003_2_duplicate_registration_is_rejected",
+          "tests/product/test_known_gaps.py::test_duplicate_registration_is_rejected"
+        ],
+        "findings": []
+      },
+      {
+        "id": "AC-CR003.3",
+        "text": "different users can still register.",
+        "tasks": [
+          "TASK-01"
+        ],
+        "code": [
+          "campusflow/errors.py",
+          "campusflow/service.py"
+        ],
+        "tests": [
+          "tests/product/test_cr003_extra.py::test_ac_cr003_3_different_users_can_register",
+          "tests/product/test_known_gaps.py::test_duplicate_registration_is_rejected"
+        ],
+        "findings": []
+      },
+      {
+        "id": "AC-CR003.4",
+        "text": "regression test demonstrates the defect is fixed.",
+        "tasks": [
+          "TASK-01"
+        ],
+        "code": [
+          "campusflow/errors.py",
+          "campusflow/service.py"
+        ],
+        "tests": [
+          "tests/product/test_known_gaps.py::test_duplicate_registration_is_rejected"
+        ],
+        "findings": []
+      }
+    ],
+    "uncovered_acceptance_criteria": [],
+    "tasks": [
+      {
+        "id": "TASK-01",
+        "description": "Implement duplicate registration check and exception, and ensure regression tests pass.",
+        "acceptance_criteria": [
+          "AC-CR003.1",
+          "AC-CR003.2",
+          "AC-CR003.3",
+          "AC-CR003.4"
+        ],
+        "declared_files": [
+          "campusflow/errors.py",
+          "campusflow/service.py",
+          "tests/product/test_known_gaps.py",
+          "tests/product/test_service.py"
+        ],
+        "changed_files": [
+          "campusflow/errors.py",
+          "campusflow/service.py",
+          "tests/product/test_known_gaps.py"
+        ]
+      }
+    ],
+    "task_problems": [],
+    "unplanned_files": [
+      "campusflow/api.py",
+      "campusflow/repository.py"
+    ],
+    "changed_files": {
+      "product": [
+        "campusflow/api.py",
+        "campusflow/errors.py",
+        "campusflow/repository.py",
+        "campusflow/service.py"
+      ],
+      "tests": [
+        "tests/product/test_cr003_extra.py",
+        "tests/product/test_known_gaps.py"
+      ]
+    },
+    "findings": [
+      {
+        "id": "SCOPE-01",
+        "source": "scope",
+        "severity": "SHOULD_FIX",
+        "title": "campusflow/api.py changed but no task in the plan declares it",
+        "decision": "REJECTED",
+        "reason": "Falso positivo: el cambio en api.py (409 ante un duplicado) lo exige la condici\u00f3n 3 que el Tech Lead puso al aprobar el plan; el plan no la list\u00f3 porque la condici\u00f3n se agreg\u00f3 al aprobar.",
+        "resolution": null,
+        "round_opened": 1
+      },
+      {
+        "id": "SCOPE-02",
+        "source": "scope",
+        "severity": "SHOULD_FIX",
+        "title": "campusflow/repository.py changed but no task in the plan declares it",
+        "decision": "REJECTED",
+        "reason": "Falso positivo: el UNIQUE(event_id, user_id) en repository.py lo exige la condici\u00f3n 1 del Tech Lead. Nota para el release: una inserci\u00f3n duplicada concurrente lanzar\u00eda sqlite3.IntegrityError, que hoy nadie convierte en DuplicateRegistrationError (la API responder\u00eda 500); ni el Reviewer ni Security lo detectaron. Queda como seguimiento.",
+        "resolution": null,
+        "round_opened": 1
+      }
+    ],
+    "scanners": {
+      "semgrep": "SKIPPED",
+      "pip-audit": "PASS",
+      "secret-scan": "PASS"
+    }
+  },
+  "recommendation": {
+    "recommendation": "READY",
+    "blockers": [],
+    "caveats": [
+      "scanner semgrep was SKIPPED: that check gave no evidence"
+    ]
+  }
+}

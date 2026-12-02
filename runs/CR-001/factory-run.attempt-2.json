@@ -1,0 +1,344 @@
+{
+  "change_id": "CR-001",
+  "created_at": "2026-12-02T04:22:58.960982+00:00",
+  "status": "READY_FOR_HUMAN_MERGE",
+  "human_gates": {
+    "requirements": "PENDING",
+    "plan": "APPROVED",
+    "review": "APPROVED",
+    "release": "APPROVED"
+  },
+  "verification": {
+    "status": "PASS",
+    "tests_passed": 488,
+    "tests_failed": 0,
+    "lint": "PASS"
+  },
+  "review": {
+    "status": "PASS",
+    "must_fix": 1,
+    "should_fix": 0,
+    "open_must_fix": 0
+  },
+  "security": {
+    "status": "PASS",
+    "must_fix": 0,
+    "should_fix": 0,
+    "open_must_fix": 0
+  },
+  "iterations": 1,
+  "history": [
+    {
+      "at": "2026-12-02T04:22:58.960998+00:00",
+      "to": "INTAKE_PENDING",
+      "note": "run created"
+    },
+    {
+      "at": "2026-12-02T04:23:08.124527+00:00",
+      "to": "INTAKE_COMPLETE",
+      "note": "intake recommends PROCEED"
+    },
+    {
+      "at": "2026-12-02T04:24:09.446381+00:00",
+      "to": "AWAITING_PLAN_APPROVAL",
+      "note": "plan written, waiting for a human"
+    },
+    {
+      "at": "2026-12-02T04:25:21.672026+00:00",
+      "to": "PLAN_APPROVED",
+      "note": "plan gate: APPROVED by Rafael Leonardo Madera L\u00f3pez (tech_lead)"
+    },
+    {
+      "at": "2026-12-02T04:26:29.691721+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-02T04:27:40.015342+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 1)"
+    },
+    {
+      "at": "2026-12-02T04:28:48.309567+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 2"
+    },
+    {
+      "at": "2026-12-02T04:30:28.298039+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 2)"
+    },
+    {
+      "at": "2026-12-02T04:30:36.992833+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 3"
+    },
+    {
+      "at": "2026-12-02T04:31:50.769707+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 3)"
+    },
+    {
+      "at": "2026-12-02T04:32:47.179278+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "plan amendment by Rafael Leonardo Madera L\u00f3pez (tech_lead)"
+    },
+    {
+      "at": "2026-12-02T04:32:49.331878+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "resumed: fix batch reset to 0"
+    },
+    {
+      "at": "2026-12-02T04:32:54.393335+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-02T04:34:04.773681+00:00",
+      "to": "VERIFICATION_PASSED",
+      "note": "deterministic verification passed"
+    },
+    {
+      "at": "2026-12-02T04:34:28.834866+00:00",
+      "to": "AWAITING_REVIEW_DECISIONS",
+      "note": "independent review round 1 done: 0 finding(s) await a human"
+    },
+    {
+      "at": "2026-12-02T04:40:22.349869+00:00",
+      "to": "AWAITING_REVIEW_DECISIONS",
+      "note": "finding HF-01 raised by Rafael Leonardo Madera L\u00f3pez (reviewer)"
+    },
+    {
+      "at": "2026-12-02T04:44:02.491181+00:00",
+      "to": "FIX_REQUIRED",
+      "note": "finding HF-01: ACCEPTED by Rafael Leonardo Madera L\u00f3pez (reviewer); fixes authorized for ['HF-01']"
+    },
+    {
+      "at": "2026-12-02T04:44:04.531884+00:00",
+      "to": "FIX_REQUIRED",
+      "note": "fix batch started for ['HF-01']"
+    },
+    {
+      "at": "2026-12-02T04:45:19.576069+00:00",
+      "to": "FIX_VERIFICATION_FAILED",
+      "note": "re-verification failed (fix 1)"
+    },
+    {
+      "at": "2026-12-02T04:46:30.373941+00:00",
+      "to": "FIX_VERIFICATION_PASSED",
+      "note": "re-verification passed"
+    },
+    {
+      "at": "2026-12-02T04:46:52.756851+00:00",
+      "to": "AWAITING_REVIEW_DECISIONS",
+      "note": "independent re-review round 2 done: 0 finding(s) await a human"
+    },
+    {
+      "at": "2026-12-02T04:48:49.172385+00:00",
+      "to": "READY_TO_CONSOLIDATE",
+      "note": "review gate: APPROVED by Rafael Leonardo Madera L\u00f3pez (reviewer)"
+    },
+    {
+      "at": "2026-12-02T04:48:51.215480+00:00",
+      "to": "AWAITING_RELEASE_DECISION",
+      "note": "evidence consolidated (recommendation: READY), waiting for a release decision"
+    },
+    {
+      "at": "2026-12-02T04:49:10.988375+00:00",
+      "to": "READY_FOR_HUMAN_MERGE",
+      "note": "release gate: APPROVED by Rafael Leonardo Madera L\u00f3pez (release_manager)"
+    }
+  ],
+  "review_round": 2,
+  "traceability": {
+    "change_id": "CR-001",
+    "acceptance_criteria": [
+      {
+        "id": "AC-CR001.1",
+        "text": "below capacity remains active.",
+        "tasks": [
+          "TASK-01",
+          "TASK-02"
+        ],
+        "code": [
+          "campusflow/api.py",
+          "campusflow/domain.py",
+          "campusflow/repository.py",
+          "campusflow/service.py"
+        ],
+        "tests": [
+          "tests/product/test_cr001.py::test_ac_cr001_1_below_capacity_remains_active",
+          "tests/product/test_cr001_analyst_strengthening.py::test_ac_cr001_1_below_capacity_remains_active",
+          "tests/product/test_cr001_strengthened.py::test_ac_cr001_1_below_capacity_remains_active"
+        ],
+        "findings": []
+      },
+      {
+        "id": "AC-CR001.2",
+        "text": "full event -> WAITLISTED.",
+        "tasks": [
+          "TASK-01",
+          "TASK-02"
+        ],
+        "code": [
+          "campusflow/api.py",
+          "campusflow/domain.py",
+          "campusflow/repository.py",
+          "campusflow/service.py"
+        ],
+        "tests": [
+          "tests/product/test_cr001.py::test_ac_cr001_2_full_event_waitlisted",
+          "tests/product/test_cr001_analyst_strengthening.py::test_ac_cr001_2_full_event_waitlisted",
+          "tests/product/test_cr001_strengthened.py::test_ac_cr001_2_full_event_waitlisted"
+        ],
+        "findings": []
+      },
+      {
+        "id": "AC-CR001.3",
+        "text": "waitlist is FIFO.",
+        "tasks": [
+          "TASK-01",
+          "TASK-02"
+        ],
+        "code": [
+          "campusflow/api.py",
+          "campusflow/domain.py",
+          "campusflow/repository.py",
+          "campusflow/service.py"
+        ],
+        "tests": [
+          "tests/product/test_cr001.py::test_ac_cr001_3_waitlist_is_fifo",
+          "tests/product/test_cr001_analyst_strengthening.py::test_ac_cr001_3_waitlist_is_fifo",
+          "tests/product/test_cr001_strengthened.py::test_ac_cr001_3_waitlist_is_fifo"
+        ],
+        "findings": []
+      },
+      {
+        "id": "AC-CR001.4",
+        "text": "cancellation promotes first waiting user.",
+        "tasks": [
+          "TASK-01",
+          "TASK-02"
+        ],
+        "code": [
+          "campusflow/api.py",
+          "campusflow/domain.py",
+          "campusflow/repository.py",
+          "campusflow/service.py"
+        ],
+        "tests": [
+          "tests/product/test_cr001.py::test_ac_cr001_4_cancellation_promotes_first_waiting_user",
+          "tests/product/test_cr001_analyst_strengthening.py::test_ac_cr001_4_cancellation_promotes_first_waiting_user",
+          "tests/product/test_cr001_strengthened.py::test_ac_cr001_4_cancellation_promotes_first_waiting_user"
+        ],
+        "findings": []
+      },
+      {
+        "id": "AC-CR001.5",
+        "text": "baseline event/list behavior does not regress.",
+        "tasks": [
+          "TASK-01",
+          "TASK-02"
+        ],
+        "code": [
+          "campusflow/api.py",
+          "campusflow/domain.py",
+          "campusflow/repository.py",
+          "campusflow/service.py"
+        ],
+        "tests": [
+          "tests/product/test_cr001.py::test_ac_cr001_5_baseline_behavior_regression_protection",
+          "tests/product/test_cr001_analyst_strengthening.py::test_ac_cr001_5_baseline_regression_protection",
+          "tests/product/test_cr001_strengthened.py::test_ac_cr001_5_baseline_behavior_regression_protection"
+        ],
+        "findings": []
+      }
+    ],
+    "uncovered_acceptance_criteria": [],
+    "tasks": [
+      {
+        "id": "TASK-01",
+        "description": "Update domain, repository schema and methods, service registration and cancellation promotion logic, and API models for waitlist support.",
+        "acceptance_criteria": [
+          "AC-CR001.1",
+          "AC-CR001.2",
+          "AC-CR001.3",
+          "AC-CR001.4",
+          "AC-CR001.5"
+        ],
+        "declared_files": [
+          "campusflow/domain.py",
+          "campusflow/repository.py",
+          "campusflow/service.py",
+          "campusflow/api.py"
+        ],
+        "changed_files": [
+          "campusflow/api.py",
+          "campusflow/domain.py",
+          "campusflow/repository.py",
+          "campusflow/service.py"
+        ]
+      },
+      {
+        "id": "TASK-02",
+        "description": "Add deterministic product tests covering below capacity, full event waitlisting, FIFO waitlist order, cancellation promotion, and regression protection.",
+        "acceptance_criteria": [
+          "AC-CR001.1",
+          "AC-CR001.2",
+          "AC-CR001.3",
+          "AC-CR001.4",
+          "AC-CR001.5"
+        ],
+        "declared_files": [
+          "tests/product/test_service.py",
+          "tests/product/test_cr001.py"
+        ],
+        "changed_files": [
+          "tests/product/test_cr001.py",
+          "tests/product/test_service.py"
+        ]
+      }
+    ],
+    "task_problems": [],
+    "tech_lead_scope": [],
+    "unplanned_files": [],
+    "changed_files": {
+      "product": [
+        "campusflow/api.py",
+        "campusflow/domain.py",
+        "campusflow/repository.py",
+        "campusflow/service.py"
+      ],
+      "tests": [
+        "tests/product/test_cr001.py",
+        "tests/product/test_cr001_analyst_strengthening.py",
+        "tests/product/test_cr001_strengthened.py",
+        "tests/product/test_service.py"
+      ]
+    },
+    "findings": [
+      {
+        "id": "HF-01",
+        "source": "human",
+        "severity": "MUST_FIX",
+        "title": "Cancelar y promover no es atomico",
+        "decision": "ACCEPTED",
+        "reason": "Hallazgo real: la atomicidad era una condicion del plan y no se cumple. El arreglo debe hacer que la cancelacion y la promocion ocurran en una sola transaccion (sin commit() intermedios) y a\u00f1adir un test que fuerce un fallo en la promocion y compruebe que nada cambia.",
+        "resolution": "RESOLVED",
+        "round_opened": 1
+      }
+    ],
+    "scanners": {
+      "semgrep": "SKIPPED",
+      "pip-audit": "PASS",
+      "secret-scan": "PASS"
+    }
+  },
+  "recommendation": {
+    "recommendation": "READY",
+    "blockers": [],
+    "caveats": [
+      "scanner semgrep was SKIPPED: that check gave no evidence"
+    ]
+  }
+}

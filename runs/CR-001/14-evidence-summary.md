@@ -51,6 +51,7 @@
 - `07-verification.attempt-2.txt`
 - `07-verification.attempt-3.txt`
 - `07-verification.txt`
+- `07a-semgrep-backfill.txt`
 - `07a-semgrep.attempt-1.txt`
 - `07a-semgrep.txt`
 - `07b-pip-audit.attempt-1.txt`
@@ -65,11 +66,14 @@
 - `12-re-verification.attempt-1.txt`
 - `12-re-verification.txt`
 - `13-re-review.md`
+- `14-evidence-summary.attempt-1.md`
 - `15-release-decision.json`
 - `context-manifest.json`
+- `factory-run.attempt-1.json`
 - `factory-run.json`
 - `factory-state.json`
 - `findings.json`
 - `tasks.json`
 - `traceability.attempt-1.md`
+- `traceability.attempt-2.md`
 - `traceability.md`
