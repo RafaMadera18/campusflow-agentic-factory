@@ -9,3 +9,5 @@ artifacts/
 *.db
 .DS_Store
 .idea/
+# Built by scripts/build_dashboard.py from runs/; never versioned.
+runs/dashboard.html

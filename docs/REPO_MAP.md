@@ -8,6 +8,8 @@
 | `campusflow/api.py` | HTTP adapter |
 | `factory_app/agent.py` | ADK root agent |
 | `docs/FACTORY.md` | Factory design: state machine, gates, agent contracts, known gaps |
+| `scripts/build_dashboard.py` | Build a static HTML dashboard of the runs (`runs/dashboard.html`, not versioned) |
+| `skills/run-change-request/` | Reusable agent skill: how to run a Change Request through the factory without crossing a gate |
 | `docs/ROLES.md` | The four human roles, who held them and how they rotate |
 | `scripts/refresh_run_summary.py` | Rebuild the traceability and run summary of a finished run |
 | `factory_app/agents.py` | Specialized agents |
