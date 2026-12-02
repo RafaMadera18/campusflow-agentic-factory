@@ -1,176 +1,119 @@
-# CampusFlow + Agentic Software Factory — Starter Repository
+# CampusFlow Agentic Software Factory
 
-Starter repository for the UADY course **Ingeniería de Software asistida por IA**.
+Final project of **Ingeniería de Software asistida por IA** (UADY). Team: Rafael Leonardo Madera
+López and Carlos Israel Ruz Ruz.
 
-This repository deliberately separates two systems:
+A software factory that turns a Change Request into a verifiable increment with specialised
+agents (Google ADK + Gemini), deterministic quality gates and explicit human decisions. The
+product it works on, **CampusFlow** (`campusflow/`: FastAPI + SQLite), is only the material; the
+factory (`factory_app/`) is what is evaluated.
 
-1. **`campusflow/`** — the software product the factory must evolve.
-2. **`factory_app/`** — an initial Google ADK skeleton for the software factory.
+> The goal is not to remove humans from software engineering. It is to engineer where humans
+> and agents should act, verify, decide and stop.
 
-The goal is not to build the fanciest application. The goal is to engineer a repeatable **Human + AI Software Factory** that can transform a Change Request into verifiable software evidence.
+## How a Change Request flows
 
-## Reference stack
+```text
+Change Request -> Intake -> (ambiguous? STOP: Product Owner decides)
+  -> Planner -> HUMAN GATE 1: Tech Lead approves the plan (conditions reach the agents)
+  -> Coder -> Test Analyst -> Verification Gate (pytest, ruff, weakened-tests guard)
+       red? back to the Coder; a red change never reaches the reviewers
+  -> Reviewer + Security (independent, read-only, no access to runs/) + scanners
+  -> HUMAN GATE 2: the reviewer decides every finding (ACCEPTED / REJECTED / MODIFIED / DEFERRED)
+       accepted -> Coder fix -> re-verification -> re-review -> decide again
+  -> evidence consolidation (summary, traceability, factory-run.json)
+  -> HUMAN GATE 3: the Release Manager decides READY FOR HUMAN MERGE or NOT READY
+```
 
-- Python 3.11+
-- Google ADK
-- Gemini Developer API via Google AI Studio
-- Google Agents CLI
-- Git + GitHub
-- pytest + ruff
-- Semgrep / dependency audit / secret scan (students add/configure)
-- GitHub Actions
-
-No Google Cloud billing is required for the starter.
+The highest automated status is `READY_FOR_HUMAN_MERGE`. No agent merges. The state of every run
+is `runs/<CR-ID>/factory-state.json`; the design is in [`docs/FACTORY.md`](docs/FACTORY.md), the
+product architecture in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and the human roles in
+[`docs/ROLES.md`](docs/ROLES.md).
 
 ## Setup
 
 ```bash
-uvx google-agents-cli setup
 uv sync
-cp .env.example .env
-```
-
-Set the Google AI Studio key in `.env`:
-
-```bash
-GOOGLE_API_KEY="..."
-```
-
-Baseline:
-
-```bash
+cp .env.example .env        # then set GOOGLE_API_KEY (Google AI Studio). Never commit it.
 uv run pytest -q
 uv run ruff check campusflow tests factory_app scripts
+uv run python scripts/verify_repo.py     # the standard validation
 ```
 
-## Run the ADK starter
+No Google Cloud billing is needed. Semgrep runs installed or, on Windows, through Docker.
+
+## Running a Change Request
 
 ```bash
-uv run adk run factory_app
+uv run python scripts/start_run.py CR-002
+uv run python scripts/run_planning.py CR-002          # Intake + Planner (Gemini)
+uv run python scripts/approve_gate.py CR-002 plan APPROVED "<conditions>" --by <name> --role tech_lead
+uv run python scripts/run_coding.py CR-002            # Coder + Test Analyst + Verification
+uv run python scripts/run_review.py CR-002            # Reviewer + Security + scanners
+uv run python scripts/decide_finding.py CR-002 RF-01 ACCEPTED "<why>" --by <name> --role reviewer
+uv run python scripts/run_fix.py CR-002               # fix, re-verification (then run_review again)
+uv run python scripts/approve_gate.py CR-002 review APPROVED "<why>" --by <name> --role reviewer
+uv run python scripts/consolidate_evidence.py CR-002
+uv run python scripts/approve_gate.py CR-002 release APPROVED "<why>" --by <name> --role release_manager
+uv run python scripts/show_run.py CR-002              # state and history at any moment
 ```
 
-or:
+Also available when a run needs them:
+
+- `approve_gate.py CR-005 requirements APPROVED "<policy>" --role product_owner`: the answer to an
+  ambiguous Change Request.
+- `amend_plan.py`: the Tech Lead adds guidance when the Verification Gate stays red.
+- `raise_finding.py`: the reviewer raises a finding the agents missed (`HF-nn`).
+- `show_context.py`: which files and sections each agent received.
+
+Only these scripts record a human decision, and each one demands who, role and reason.
+
+## What each agent can do (least privilege in code)
+
+| Agent | Writes | Never |
+|---|---|---|
+| Intake, Planner | nothing | any write |
+| Coder | `campusflow/`, `tests/` (one exact fragment edit, or a new file) | `docs/`, `runs/`, `factory_app/`, `scripts/`, `.env` |
+| Test Analyst | `tests/` | `campusflow/` |
+| Reviewer, Security | nothing | any write; `runs/` is unreadable to them |
+
+No agent edits `docs/REQUIREMENTS.md` or `docs/SPEC.md`, and the weakened-tests guard fails any
+change that deletes a test, removes assertions or adds `skip`/`xfail`. Contracts are in
+[`AGENTS.md`](AGENTS.md).
+
+## Evidence of real runs (Gemini)
+
+Four Change Requests ran end to end with `gemini-3.5-flash-lite`; their evidence is in `runs/`
+and their metrics in `evals/results/real-run-*.json`.
+
+| CR | What it tested | Human interventions | Notable |
+|---|---|---|---|
+| CR-003 duplicate registration | bug fix | 5 | the Tech Lead conditions (unique key, 409) reached the Coder |
+| CR-002 authorization | security | 3 | Coder broke the repository twice; the gate caught it; a Tech Lead amendment fixed the stall |
+| CR-001 waitlist | feature | 4 | agents answered `FINDINGS: NONE`; the human raised `HF-01` (atomicity), fixed and rechecked |
+| CR-005 priority | ambiguity | 4 | the factory stopped for the Product Owner, then resumed with the policy |
+
+`evals/README.md` explains the evaluation of the factory itself: eight scenarios (normal
+feature, ambiguity, broken regression, hallucinated API, security defect, tool abuse, weakened
+tests, rate limits and resume), each proven able to fail, with before/after comparison:
 
 ```bash
-uv run adk web --port 8000
+uv run python scripts/run_evals.py                      # no Gemini, no cost
+uv run python scripts/compare_evals.py evals/results/baseline.json evals/results/current.json
 ```
 
-The root ADK workflow currently executes only **Intake -> Planner**. This is intentional: the factory must stop for a human plan approval before implementation.
+## Gemini free tier
 
-Run the starter eval dataset with:
+Calls are opt-in (`FACTORY_ALLOW_LIVE=1`) and 429/503 are retried with backoff; a stopped run
+resumes from its last stage. The reference model is `gemini-3.8-flash`; when it answers 503 set
+`FACTORY_MODEL` (the real runs used `gemini-3.5-flash-lite`; the cassette and the cost line say
+which model was used). To rehearse for free, record a run (`FACTORY_AGENT_MODE=record`) and replay
+it (`replay`): see `cassettes/README.md`. The free tier also has a daily request limit per model.
 
-```bash
-agents-cli eval run
-```
+## Known limits
 
-## Gemini costs money: calls are opt-in
-
-Scripts that call a model (`run_planning`, `run_coding`, `run_review`, `run_fix`, `adk run`)
-refuse to run unless you allow it, and print how many Gemini sessions a run used:
-
-```powershell
-$env:FACTORY_ALLOW_LIVE = "1"        # allow real Gemini calls in this terminal
-```
-
-The reference model is `gemini-3.8-flash`. On the free tier it can answer `503` when it is
-saturated; set `FACTORY_MODEL` (in `.env` or the terminal) to use another one, for example
-`gemini-3.7-flash`. Cassettes and the cost line record which model was used, so say so
-when you show a run made with a model other than the reference one.
-
-To rehearse for free, record a run once (`FACTORY_AGENT_MODE=record`) and replay it
-(`FACTORY_AGENT_MODE=replay`): see `cassettes/README.md`. The tests never call a model, and
-`python scripts/run_evals.py` evaluates the factory itself at no cost (see `evals/README.md`).
-
-## Start a factory run
-
-```bash
-uv run python scripts/start_run.py CR-001
-uv run python scripts/run_planning.py CR-001
-uv run python scripts/approve_gate.py CR-001 plan APPROVED "Plan reviewed" --by <name> --role tech_lead
-uv run python scripts/show_run.py CR-001
-```
-
-`run_planning.py` runs Intake and then Planner, saves `01-intake-report.md` and
-`03-implementation-plan.md` under `runs/CR-001/`, and stops at a human gate:
-
-- Clear Change Request: status `AWAITING_PLAN_APPROVAL`. The Coder stays blocked until a
-  human records `APPROVED` with `approve_gate.py` (who, role and reason are mandatory).
-- Ambiguous Change Request (CR-005): status `AWAITING_CLARIFICATION`. The Planner does not
-  run. The Product Owner answers with `approve_gate.py CR-005 requirements APPROVED "<policy>"
-  --by <name> --role product_owner` and `run_planning.py` is run again with that answer.
-- A failed model call (429/503) is retried with backoff. If it still fails, running the
-  script again resumes from the last saved stage instead of repeating Intake.
-
-Code that must wait for a human calls `factory_app.run_state.require_gate_approved(...)`.
-
-## Student mission
-
-Extend the starter until the factory supports:
-
-```text
-Change Request
-    |
-Intake Agent
-    |
-Planner Agent
-    |
-HUMAN GATE: Product Owner / Tech Lead
-    |
-Coder Agent
-    |
-Deterministic Verification
-    |
-+-------------------+
-|                   |
-Reviewer Agent   Security Agent
-|                   |
-+---------+---------+
-          |
-HUMAN REVIEW
-          |
-Fix (if required)
-          |
-Re-verification
-          |
-Re-review
-          |
-HUMAN RELEASE GATE
-          |
-PR Evidence
-```
-
-### Mandatory principles
-
-- Coder and Reviewer must not share the same review context.
-- Reviewer and Security are read-only during first-pass review.
-- Requirements are the source of truth.
-- Never weaken tests to obtain PASS.
-- LLM output is not verification.
-- Deterministic checks belong in deterministic tools.
-- Important transitions must produce evidence.
-- Human decisions must be explicit and auditable.
-- Never send secrets or real personal data to the Gemini Free Tier.
-
-## Initial Change Requests
-
-1. `CR-001-waitlist.md`
-2. `CR-002-authorization.md`
-3. `CR-003-duplicate-registration.md`
-4. `CR-004-csv-export.md`
-5. `CR-005-ambiguous-priority.md`
-
-CR-005 is intentionally ambiguous. A good factory must stop for clarification rather than inventing policy.
-
-## Intentionally incomplete
-
-Students still have to implement:
-
-- the complete orchestrator;
-- bounded Coder write tools;
-- Git branch/diff/commit evidence;
-- security scanner integration;
-- human finding decisions;
-- fix -> reverify -> rereview;
-- release readiness;
-- traceability and `factory-run.json`;
-- expanded agent evals.
+- The model-quality evaluation (`agents-cli eval run`, paid) has not been run; the dataset in
+  `tests/eval/` is the starter one.
+- The first four runs were decided by one person; the rotation of roles is in `docs/ROLES.md`.
+- Semgrep evidence of the first four runs was added afterwards (`07a-semgrep-backfill.txt`).
+- Details and the rest of the known gaps: `docs/FACTORY.md`.
