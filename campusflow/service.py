@@ -1,6 +1,5 @@
 from .errors import (
     AuthorizationError,
-    CapacityReachedError,
     DuplicateRegistrationError,
     EventNotFoundError,
     InvalidEventError,
@@ -68,14 +67,26 @@ class CampusFlowService:
             raise DuplicateRegistrationError(
                 f"user {user_id!r} is already registered for event {event_id}"
             )
+        status = "ACTIVE"
         if self.repository.count_registrations(event_id) >= event.capacity:
-            raise CapacityReachedError(f"event {event_id} is full")
-        return self.repository.add_registration(event_id, user_id)
+            status = "WAITLISTED"
+        return self.repository.add_registration(event_id, user_id, status=status)
 
     def cancel(self, event_id: int, user_id: str) -> None:
-        if self.repository.get_event(event_id) is None:
+        event = self.repository.get_event(event_id)
+        if event is None:
             raise EventNotFoundError(f"event {event_id} not found")
-        if not self.repository.remove_registration(event_id, user_id):
+        reg = self.repository.get_registration(event_id, user_id)
+        if reg is None:
             raise RegistrationNotFoundError(
                 f"user {user_id!r} is not registered for event {event_id}"
             )
+
+        with self.repository.connection:
+            self.repository.remove_registration(event_id, user_id, commit=False)
+            if reg.status == "ACTIVE":
+                first_waitlisted = self.repository.find_first_waitlisted(event_id)
+                if first_waitlisted is not None:
+                    self.repository.update_registration_status(
+                        event_id, first_waitlisted.user_id, "ACTIVE", commit=False
+                    )

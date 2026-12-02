@@ -1,7 +1,6 @@
 import pytest
 
 from campusflow.errors import (
-    CapacityReachedError,
     EventNotFoundError,
     InvalidEventError,
     RegistrationNotFoundError,
@@ -39,9 +38,10 @@ def test_registration_rejects_unknown_event(service):
 
 def test_registration_rejects_when_event_is_full(service):
     event = service.create_event("Small Event", 1, "owner-1")
-    service.register(event.id, "student-1")
-    with pytest.raises(CapacityReachedError):
-        service.register(event.id, "student-2")
+    reg1 = service.register(event.id, "student-1")
+    assert reg1.status == "ACTIVE"
+    reg2 = service.register(event.id, "student-2")
+    assert reg2.status == "WAITLISTED"
 
 
 def test_cancel_existing_registration(service):
@@ -55,6 +55,34 @@ def test_cancel_missing_registration_is_clear(service):
     event = service.create_event("Workshop", 2, "owner-1")
     with pytest.raises(RegistrationNotFoundError):
         service.cancel(event.id, "student-1")
+
+
+def test_hf_01_atomic_cancellation_and_promotion_rollback_on_failure(service):
+    """Regression test for HF-01: Cancellation and promotion must be atomic in a single transaction.
+    If promotion fails (e.g. simulated failure or invalid state), the removal of the cancelled
+    registration should be rolled back as part of the transaction.
+    """
+    event = service.create_event("Atomic Event", 1, "owner-1")
+    service.register(event.id, "student-1")
+    service.register(event.id, "student-2")
+
+    # Monkeypatch update_registration_status to raise an exception
+    # simulating failure during promotion
+    original_update = service.repository.update_registration_status
+    def failing_update(*args, **kwargs):
+        raise RuntimeError("Simulated promotion failure")
+    service.repository.update_registration_status = failing_update
+
+    with pytest.raises(RuntimeError, match="Simulated promotion failure"):
+        service.cancel(event.id, "student-1")
+
+    # Restore method
+    service.repository.update_registration_status = original_update
+
+    # Verify that due to transaction atomicity, student-1 was NOT removed (rollback occurred)
+    assert service.repository.has_registration(event.id, "student-1") is True
+    assert service.repository.get_registration(event.id, "student-1").status == "ACTIVE"
+    assert service.repository.get_registration(event.id, "student-2").status == "WAITLISTED"
 
 
 def test_ac_cr002_1_owner_can_modify_own_event():
