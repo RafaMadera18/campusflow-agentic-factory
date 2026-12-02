@@ -1,0 +1,247 @@
+{
+  "change_id": "CR-005",
+  "created_at": "2026-12-02T04:53:47.787912+00:00",
+  "status": "AWAITING_RELEASE_DECISION",
+  "human_gates": {
+    "requirements": "APPROVED",
+    "plan": "APPROVED",
+    "review": "APPROVED",
+    "release": "PENDING"
+  },
+  "verification": "PASS",
+  "review": "NOT_RUN",
+  "security": "NOT_RUN",
+  "iterations": 2,
+  "history": [
+    {
+      "at": "2026-12-02T04:53:47.787929+00:00",
+      "to": "INTAKE_PENDING",
+      "note": "run created"
+    },
+    {
+      "at": "2026-12-02T04:53:55.166228+00:00",
+      "to": "AWAITING_CLARIFICATION",
+      "note": "intake needs a human clarification"
+    },
+    {
+      "at": "2026-12-02T04:55:04.095623+00:00",
+      "to": "INTAKE_PENDING",
+      "note": "requirements gate: APPROVED by Rafael Leonardo Madera L\u00f3pez (product_owner)"
+    },
+    {
+      "at": "2026-12-02T04:55:10.792034+00:00",
+      "to": "INTAKE_COMPLETE",
+      "note": "intake recommends PROCEED"
+    },
+    {
+      "at": "2026-12-02T04:56:50.061849+00:00",
+      "to": "AWAITING_PLAN_APPROVAL",
+      "note": "plan written, waiting for a human"
+    },
+    {
+      "at": "2026-12-02T04:57:50.252531+00:00",
+      "to": "PLAN_APPROVED",
+      "note": "plan gate: APPROVED by Rafael Leonardo Madera L\u00f3pez (tech_lead)"
+    },
+    {
+      "at": "2026-12-02T04:58:08.953681+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-02T05:00:09.036809+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 1)"
+    },
+    {
+      "at": "2026-12-02T05:00:21.882528+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 2"
+    },
+    {
+      "at": "2026-12-02T05:02:14.941896+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 2)"
+    },
+    {
+      "at": "2026-12-02T05:02:29.197851+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 3"
+    },
+    {
+      "at": "2026-12-02T05:04:17.823191+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 3)"
+    },
+    {
+      "at": "2026-12-02T05:05:23.411151+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "plan amendment by Rafael Leonardo Madera L\u00f3pez (tech_lead)"
+    },
+    {
+      "at": "2026-12-02T05:05:25.349240+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "resumed: fix batch reset to 0"
+    },
+    {
+      "at": "2026-12-02T05:06:27.933673+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-02T05:07:33.822881+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 1)"
+    },
+    {
+      "at": "2026-12-02T05:07:39.899632+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 2"
+    },
+    {
+      "at": "2026-12-02T05:21:59.786329+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "resumed: the Coder had already finished; continuing"
+    },
+    {
+      "at": "2026-12-02T05:26:59.639776+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "resumed: the Coder had already finished; continuing"
+    },
+    {
+      "at": "2026-12-02T05:39:45.811465+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "resumed: the Coder had already finished; continuing"
+    },
+    {
+      "at": "2026-12-02T05:40:55.801124+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 2)"
+    },
+    {
+      "at": "2026-12-02T05:43:39.409899+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-02T21:44:30.613509+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "resumed: the Coder had already finished; continuing"
+    },
+    {
+      "at": "2026-12-02T21:45:54.222798+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 3)"
+    },
+    {
+      "at": "2026-12-02T21:47:06.484482+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "plan amendment by Rafael Leonardo Madera L\u00f3pez (tech_lead)"
+    },
+    {
+      "at": "2026-12-02T21:47:08.355525+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "resumed: fix batch reset to 0"
+    },
+    {
+      "at": "2026-12-02T21:47:22.596526+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-02T21:49:11.026061+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 1)"
+    },
+    {
+      "at": "2026-12-02T21:49:22.614000+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 2"
+    },
+    {
+      "at": "2026-12-02T21:51:14.581415+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 2)"
+    },
+    {
+      "at": "2026-12-02T21:51:22.681731+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 3"
+    },
+    {
+      "at": "2026-12-02T21:52:23.245947+00:00",
+      "to": "VERIFICATION_PASSED",
+      "note": "deterministic verification passed"
+    },
+    {
+      "at": "2026-12-02T21:52:58.448212+00:00",
+      "to": "AWAITING_REVIEW_DECISIONS",
+      "note": "independent review round 1 done: 0 finding(s) await a human"
+    },
+    {
+      "at": "2026-12-02T21:53:46.346865+00:00",
+      "to": "READY_TO_CONSOLIDATE",
+      "note": "review gate: APPROVED by Rafael Leonardo Madera L\u00f3pez (reviewer)"
+    },
+    {
+      "at": "2026-12-02T21:53:48.132363+00:00",
+      "to": "AWAITING_RELEASE_DECISION",
+      "note": "evidence consolidated (recommendation: READY), waiting for a release decision"
+    }
+  ],
+  "review_round": 1,
+  "traceability": {
+    "change_id": "CR-005",
+    "acceptance_criteria": [],
+    "uncovered_acceptance_criteria": [],
+    "tasks": [
+      {
+        "id": "TASK-01",
+        "description": "Implement configurable priority users, waitlist priority ordering, and priority-aware promotion on cancellation.",
+        "acceptance_criteria": [
+          "AC-CR005.1",
+          "AC-CR005.2",
+          "AC-CR005.3",
+          "AC-CR005.4",
+          "AC-CR005.5"
+        ],
+        "declared_files": [
+          "campusflow/service.py",
+          "campusflow/repository.py",
+          "tests/product/test_cr005.py"
+        ],
+        "changed_files": [
+          "campusflow/repository.py",
+          "campusflow/service.py",
+          "tests/product/test_cr005.py"
+        ]
+      }
+    ],
+    "task_problems": [],
+    "tech_lead_scope": [],
+    "unplanned_files": [],
+    "changed_files": {
+      "product": [
+        "campusflow/repository.py",
+        "campusflow/service.py"
+      ],
+      "tests": [
+        "tests/product/test_cr005.py",
+        "tests/product/test_cr005_strengthened.py"
+      ]
+    },
+    "findings": [],
+    "scanners": {
+      "semgrep": "SKIPPED",
+      "pip-audit": "PASS",
+      "secret-scan": "PASS"
+    }
+  },
+  "recommendation": {
+    "recommendation": "READY",
+    "blockers": [],
+    "caveats": [
+      "scanner semgrep was SKIPPED: that check gave no evidence"
+    ]
+  }
+}

@@ -13,9 +13,11 @@ class CampusFlowService:
         self,
         repository: SQLiteCampusFlowRepository,
         admins: set[str] | None = None,
+        priority_users: set[str] | None = None,
     ) -> None:
         self.repository = repository
         self.admins: set[str] = set(admins) if admins is not None else set()
+        self.priority_users: set[str] = set(priority_users) if priority_users is not None else set()
 
     def create_event(self, title: str, capacity: int, owner_id: str):
         if not title.strip():
@@ -87,6 +89,17 @@ class CampusFlowService:
             if reg.status == "ACTIVE":
                 first_waitlisted = self.repository.find_first_waitlisted(event_id)
                 if first_waitlisted is not None:
+                    # Priority logic: find first waitlisted user who is in priority_users
+                    # list_waitlisted returns registrations in ascending order by id (arrival time).
+                    waitlisted = self.repository.list_waitlisted(event_id)
+                    to_promote = None
+                    for w in waitlisted:
+                        if w.user_id in self.priority_users:
+                            to_promote = w
+                            break
+                    if to_promote is None:
+                        to_promote = first_waitlisted
+
                     self.repository.update_registration_status(
-                        event_id, first_waitlisted.user_id, "ACTIVE", commit=False
+                        event_id, to_promote.user_id, "ACTIVE", commit=False
                     )

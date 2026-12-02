@@ -1,0 +1,21 @@
+{
+  "tasks": [
+    {
+      "id": "TASK-01",
+      "acceptance_criteria": [
+        "AC-CR005.1",
+        "AC-CR005.2",
+        "AC-CR005.3",
+        "AC-CR005.4",
+        "AC-CR005.5"
+      ],
+      "files": [
+        "campusflow/service.py",
+        "campusflow/repository.py",
+        "tests/product/test_cr005.py"
+      ],
+      "description": "Implement configurable priority users, waitlist priority ordering, and priority-aware promotion on cancellation."
+    }
+  ],
+  "problems": []
+}
