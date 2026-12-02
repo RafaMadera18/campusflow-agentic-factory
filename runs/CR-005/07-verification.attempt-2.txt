@@ -1,0 +1,188 @@
+VERIFICATION: FAIL
+
+$ C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Scripts\python.exe -m pytest -q
+exit code: 1
+........................................................................ [ 14%]
+........................................................................ [ 29%]
+........................................................................ [ 43%]
+........................................................................ [ 58%]
+........................................................................ [ 72%]
+........................................................................ [ 87%]
+..............................................F................          [100%]
+================================== FAILURES ===================================
+_________________ test_ac_cr005_4_promotion_via_cancellation __________________
+
+    def test_ac_cr005_4_promotion_via_cancellation():
+        """AC-CR005.4: When an active registration is cancelled on a popular event, the highest-priority waitlisted user (priority users in FIFO order, then non-priority waitlisted users in FIFO order) is promoted to ACTIVE."""
+        service = CampusFlowService(SQLiteCampusFlowRepository(), priority_users={"vip-1", "vip-2"})
+        event = service.create_event("Popular Event", 1, "owner-1")
+    
+        service.register(event.id, "owner-reg") # ACTIVE
+        service.register(event.id, "regular-1") # WAITLISTED (arrived first)
+        service.register(event.id, "vip-2")     # WAITLISTED (vip arrived second)
+        service.register(event.id, "vip-1")     # WAITLISTED (vip arrived first)
+    
+        # Cancel active registration
+        service.cancel(event.id, "owner-reg")
+    
+        # vip-1 should be promoted first (priority FIFO)
+>       assert service.repository.get_registration(event.id, "vip-1").status == "ACTIVE"
+E       AssertionError: assert 'WAITLISTED' == 'ACTIVE'
+E         
+E         - ACTIVE
+E         + WAITLISTED
+
+tests\product\test_cr005.py:76: AssertionError
+============================== warnings summary ===============================
+factory_app\workflows.py:6
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\factory_app\workflows.py:6: DeprecationWarning: SequentialAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    planning_pipeline = SequentialAgent(
+
+factory_app\workflows.py:12
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\factory_app\workflows.py:12: DeprecationWarning: ParallelAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    independent_review_pipeline = ParallelAgent(
+
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/product/test_cr005.py::test_ac_cr005_4_promotion_via_cancellation
+1 failed, 494 passed, 3 warnings in 55.16s
+
+$ C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Scripts\python.exe -m ruff check campusflow tests factory_app scripts
+exit code: 1
+: Remove unused import: `pytest`
+  |
+2 | from campusflow.service import CampusFlowService
+  - import pytest
+3 |
+  |
+
+E501 Line too long (126 > 100)
+ --> tests\product\test_cr005.py:7:101
+  |
+6 | def test_ac_cr005_1_priority_configuration():
+7 |     """AC-CR005.1: CampusFlowService accepts an optional priority_users set/iterable (empty by default) in its constructor."""
+  |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+8 |     service_default = CampusFlowService(SQLiteCampusFlowRepository())
+9 |     assert service_default.priority_users == set()
+  |
+
+E501 Line too long (110 > 100)
+  --> tests\product\test_cr005.py:11:101
+   |
+ 9 |     assert service_default.priority_users == set()
+10 |
+11 |     service_with_priority = CampusFlowService(SQLiteCampusFlowRepository(), priority_users={"vip-1", "vip-2"})
+   |                                                                                                     ^^^^^^^^^^
+12 |     assert service_with_priority.priority_users == {"vip-1", "vip-2"}
+   |
+
+E501 Line too long (240 > 100)
+  --> tests\product\test_cr005.py:20:101
+   |
+19 | â€¦
+20 | â€¦ on the waitlist ahead of any existing non-priority waitlisted users, maintaining FIFO among priority users and FIFO among non-priority users."""
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+21 | â€¦iority-b"})
+22 | â€¦
+   |
+
+E501 Line too long (106 > 100)
+  --> tests\product\test_cr005.py:21:101
+   |
+19 | def test_ac_cr005_2_waitlist_priority_ordering():
+20 |     """AC-CR005.2: When an event is full (popular event), a priority user registering is placed on the waitlist ahead of any existing â€¦
+21 |     service = CampusFlowService(SQLiteCampusFlowRepository(), priority_users={"priority-a", "priority-b"})
+   |                                                                                                     ^^^^^^
+22 |     event = service.create_event("Popular Event", 1, "owner-1")
+   |
+
+E501 Line too long (102 > 100)
+  --> tests\product\test_cr005.py:31:101
+   |
+30 |     # Priority user joins waitlist
+31 |     service.register(event.id, "priority-a") # WAITLISTED -> should be ordered ahead of non-priority-2
+   |                                                                                                     ^^
+32 |
+33 |     # Another priority user joins waitlist
+   |
+
+E501 Line too long (110 > 100)
+  --> tests\product\test_cr005.py:34:101
+   |
+33 |     # Another priority user joins waitlist
+34 |     service.register(event.id, "priority-b") # WAITLISTED -> should be after priority-a, before non-priority-2
+   |                                                                                                     ^^^^^^^^^^
+35 |
+36 |     # Another non-priority user joins waitlist
+   |
+
+E501 Line too long (172 > 100)
+  --> tests\product\test_cr005.py:51:101
+   |
+50 | â€¦
+51 | â€¦nt capacity is reached; they are waitlisted (just positioned before non-priority waitlisted users)."""
+   |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+52 | â€¦_users={"priority-1"})
+53 | â€¦
+   |
+
+E501 Line too long (223 > 100)
+  --> tests\product\test_cr005.py:63:101
+   |
+62 | â€¦
+63 | â€¦ority waitlisted user (priority users in FIFO order, then non-priority waitlisted users in FIFO order) is promoted to ACTIVE."""
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+64 | â€¦)
+65 | â€¦
+   |
+
+E501 Line too long (125 > 100)
+  --> tests\product\test_cr005.py:91:101
+   |
+90 | def test_ac_cr005_5_below_capacity_normal_behavior():
+91 |     """AC-CR005.5: Below event capacity, registrations are ACTIVE regardless of priority status, and no reordering occurs."""
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^
+92 |     service = CampusFlowService(SQLiteCampusFlowRepository(), priority_users={"vip-1"})
+93 |     event = service.create_event("Event", 3, "owner-1")
+   |
+
+E501 Line too long (130 > 100)
+   --> tests\product\test_cr005.py:106:101
+    |
+105 | def test_ac_cr005_regression_multiple_cancellations_and_empty_waitlist():
+106 |     """Regression / Edge Case: Cancelling when waitlist is empty or multiple sequential cancellations without waitlist members."""
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+107 |     service = CampusFlowService(SQLiteCampusFlowRepository(), priority_users={"vip-1"})
+108 |     event = service.create_event("Small Event", 2, "owner-1")
+    |
+
+E501 Line too long (130 > 100)
+   --> tests\product\test_cr005.py:120:101
+    |
+119 | def test_ac_cr005_negative_unknown_priority_user_treated_as_regular():
+120 |     """AC-CR005.1 & AC-CR005.2 negative/boundary: Users not present in priority_users are treated as normal non-priority users."""
+    |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+121 |     service = CampusFlowService(SQLiteCampusFlowRepository(), priority_users={"vip-real"})
+122 |     event = service.create_event("Popular Event", 1, "owner-1")
+    |
+
+E501 Line too long (102 > 100)
+   --> tests\product\test_cr005.py:129:101
+    |
+128 |     waitlisted = service.repository.list_waitlisted(event.id)
+129 |     # regular-waitlist arrived first, vip-fake arrived second. Even though vip-fake starts with 'vip',
+    |                                                                                                     ^^
+130 |     # since it's not in priority_users, it should maintain FIFO behind regular-waitlist.
+131 |     assert [w.user_id for w in waitlisted] == ["regular-waitlist", "vip-fake"]
+    |
+
+Found 15 errors.
+[*] 2 fixable with `--fix`.
+
+$ weakened-tests guard (tests/ compared with HEAD)
+exit code: 0
+no test was removed, weakened or skipped

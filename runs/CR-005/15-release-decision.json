@@ -1,0 +1,9 @@
+{
+  "change_id": "CR-005",
+  "gate": "release",
+  "decision": "APPROVED",
+  "reason": "Release aprobado: pol\u00edtica de prioridad definida por el Product Owner e implementada sin inventar reglas; 5 AC cubiertos, verificaci\u00f3n PASS (497 tests), review y security sin hallazgos. El run se detuvo primero por ambig\u00fcedad (AWAITING_CLARIFICATION) y reanud\u00f3 con la decisi\u00f3n del PO. Seguimientos fuera de alcance: Semgrep no corre en Windows, priority_users no es configurable desde el API",
+  "decided_by": "Rafael Leonardo Madera L\u00f3pez",
+  "role": "release_manager",
+  "recorded_at": "2026-12-02T21:54:16.437315+00:00"
+}

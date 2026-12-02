@@ -1,0 +1,128 @@
+VERIFICATION: FAIL
+
+$ C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Scripts\python.exe -m pytest -q
+exit code: 1
+........................................................................ [ 14%]
+........................................................................ [ 28%]
+........................................................................ [ 43%]
+........................................................................ [ 57%]
+........................................................................ [ 72%]
+........................................................................ [ 86%]
+............................................F.F...F..............        [100%]
+================================== FAILURES ===================================
+_________________ test_ac_cr005_2_waitlist_priority_ordering __________________
+
+    def test_ac_cr005_2_waitlist_priority_ordering():
+        """AC-CR005.2: Waitlist priority ordering."""
+        service = CampusFlowService(
+            SQLiteCampusFlowRepository(),
+            priority_users={"priority-a", "priority-b"},
+        )
+        event = service.create_event("Popular Event", 1, "owner-1")
+    
+        service.register(event.id, "non-priority-1")
+        service.register(event.id, "non-priority-2")
+        service.register(event.id, "priority-a")
+        service.register(event.id, "priority-b")
+    
+        waitlisted = service.repository.list_waitlisted(event.id)
+        priority_waitlisted = [
+            w for w in waitlisted if w.user_id in service.priority_users
+        ]
+        non_priority_waitlisted = [
+            w for w in waitlisted if w.user_id not in service.priority_users
+        ]
+        sorted_waitlisted = priority_waitlisted + non_priority_waitlisted
+        waitlisted_user_ids = [w.user_id for w in sorted_waitlisted]
+>       assert waitlisted_user_ids == [
+            "priority-a",
+            "priority-b",
+            "non-priority-1",
+            "non-priority-2",
+        ]
+E       AssertionError: assert ['priority-a'...n-priority-2'] == ['priority-a'...n-priority-2']
+E         
+E         At index 2 diff: 'non-priority-2' != 'non-priority-1'
+E         Right contains one more item: 'non-priority-2'
+E         Use -v to get more diff
+
+tests\product\test_cr005.py:43: AssertionError
+_________________ test_ac_cr005_4_promotion_via_cancellation __________________
+
+    def test_ac_cr005_4_promotion_via_cancellation():
+        """AC-CR005.4: Promotion via cancellation respecting priority and FIFO."""
+        service = CampusFlowService(
+            SQLiteCampusFlowRepository(), priority_users={"vip-1", "vip-2"}
+        )
+        event = service.create_event("Popular Event", 1, "owner-1")
+    
+        service.register(event.id, "owner-reg")
+        service.register(event.id, "regular-1")
+        service.register(event.id, "vip-2")     # VIP arrived second
+        service.register(event.id, "vip-1")     # VIP arrived first
+    
+        # Cancel active registration
+        service.cancel(event.id, "owner-reg")
+    
+        # vip-1 should be promoted first (priority FIFO)
+        # The registration was canceled. vip-1, vip-2, regular-1 are waitlisted.
+        # When canceling, the service logic picks the priority user FIRST.
+>       assert service.repository.get_registration(event.id, "vip-1").status == "ACTIVE"
+E       AssertionError: assert 'WAITLISTED' == 'ACTIVE'
+E         
+E         - ACTIVE
+E         + WAITLISTED
+
+tests\product\test_cr005.py:83: AssertionError
+________________ test_ac_cr005_4_promotion_fifo_priority_only _________________
+
+    def test_ac_cr005_4_promotion_fifo_priority_only():
+        """AC-CR005.4: Ensure priority users are promoted based on FIFO within their group."""
+        service = CampusFlowService(
+            SQLiteCampusFlowRepository(), priority_users={"vip-1", "vip-2", "vip-3"}
+        )
+        event = service.create_event("Popular Event", 1, "owner-1")
+    
+        service.register(event.id, "owner-1")
+        service.register(event.id, "vip-3")  # Arrived 3rd
+        service.register(event.id, "vip-1")  # Arrived 1st
+        service.register(event.id, "vip-2")  # Arrived 2nd
+    
+        # Cancel active
+        service.cancel(event.id, "owner-1")
+    
+        # vip-1 should be promoted first as they were the first priority user to join
+>       assert service.repository.get_registration(event.id, "vip-1").status == "ACTIVE"
+E       AssertionError: assert 'WAITLISTED' == 'ACTIVE'
+E         
+E         - ACTIVE
+E         + WAITLISTED
+
+tests\product\test_cr005_strengthened.py:21: AssertionError
+============================== warnings summary ===============================
+factory_app\workflows.py:6
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\factory_app\workflows.py:6: DeprecationWarning: SequentialAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    planning_pipeline = SequentialAgent(
+
+factory_app\workflows.py:12
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\factory_app\workflows.py:12: DeprecationWarning: ParallelAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    independent_review_pipeline = ParallelAgent(
+
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/product/test_cr005.py::test_ac_cr005_2_waitlist_priority_ordering
+FAILED tests/product/test_cr005.py::test_ac_cr005_4_promotion_via_cancellation
+FAILED tests/product/test_cr005_strengthened.py::test_ac_cr005_4_promotion_fifo_priority_only
+3 failed, 494 passed, 3 warnings in 66.22s (0:01:06)
+
+$ C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Scripts\python.exe -m ruff check campusflow tests factory_app scripts
+exit code: 0
+All checks passed!
+
+$ weakened-tests guard (tests/ compared with HEAD)
+exit code: 0
+no test was removed, weakened or skipped

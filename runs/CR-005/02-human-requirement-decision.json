@@ -1,0 +1,9 @@
+{
+  "change_id": "CR-005",
+  "gate": "requirements",
+  "decision": "APPROVED",
+  "reason": "Pol\u00edtica de prioridad: los usuarios prioritarios son un conjunto configurable de ids inyectado en el Service, vac\u00edo por defecto. Un evento popular es el que est\u00e1 lleno y tiene lista de espera. La prioridad nunca salta la capacidad: solo ordena la lista de espera, con los prioritarios delante de los no prioritarios. Entre prioritarios, y entre no prioritarios, el orden es FIFO por orden de llegada. Al cancelar un registro activo se promueve al primero de esa lista. Por debajo de la capacidad el registro no cambia.",
+  "decided_by": "Rafael Leonardo Madera L\u00f3pez",
+  "role": "product_owner",
+  "recorded_at": "2026-12-02T04:55:04.095037+00:00"
+}

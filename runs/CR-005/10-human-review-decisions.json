@@ -1,0 +1,15 @@
+{
+  "change_id": "CR-005",
+  "decisions": [
+    {
+      "change_id": "CR-005",
+      "gate": "review",
+      "finding_id": null,
+      "decision": "APPROVED",
+      "reason": "Review sin hallazgos; verificaci\u00f3n PASS (497 tests). La prioridad se aplica solo al promover en cancel, con register sin cambios y la promoci\u00f3n at\u00f3mica, tal como ped\u00edan las condiciones del plan.",
+      "decided_by": "Rafael Leonardo Madera L\u00f3pez",
+      "role": "reviewer",
+      "recorded_at": "2026-12-02T21:53:46.346353+00:00"
+    }
+  ]
+}
