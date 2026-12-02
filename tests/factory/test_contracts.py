@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CODER_ALLOWED = {
     "list_repo_files",
     "read_scoped_file",
+    "search_repo",  # read-only text search, same roots as reading
     "write_coder_file",
     "edit_coder_file",
     "get_git_diff",
@@ -14,12 +15,13 @@ CODER_ALLOWED = {
 TESTER_ALLOWED = {
     "list_repo_files",
     "read_scoped_file",
+    "search_repo",
     "write_test_file",
     "run_baseline_verification",
 }
 
 
-REVIEWER_ALLOWED = {"list_review_files", "read_review_file"}
+REVIEWER_ALLOWED = {"list_review_files", "read_review_file", "search_review_files"}
 
 
 def _tool_names(agent):
