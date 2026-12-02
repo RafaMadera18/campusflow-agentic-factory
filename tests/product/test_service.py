@@ -55,3 +55,57 @@ def test_cancel_missing_registration_is_clear(service):
     event = service.create_event("Workshop", 2, "owner-1")
     with pytest.raises(RegistrationNotFoundError):
         service.cancel(event.id, "student-1")
+
+
+def test_ac_cr002_1_owner_can_modify_own_event():
+    service = CampusFlowService(SQLiteCampusFlowRepository())
+    event = service.create_event("Original Title", 10, "owner-alice")
+    updated = service.modify_event(
+        event.id,
+        actor_id="owner-alice",
+        title="Updated Title",
+        capacity=15,
+    )
+    assert updated.title == "Updated Title"
+    assert updated.capacity == 15
+    assert updated.owner_id == "owner-alice"
+
+
+def test_ac_cr002_2_administrator_can_modify_any_event():
+    service = CampusFlowService(SQLiteCampusFlowRepository(), admins={"admin-boss"})
+    event = service.create_event("Owner Event", 10, "owner-alice")
+    updated = service.modify_event(event.id, actor_id="admin-boss", capacity=25)
+    assert updated.capacity == 25
+    assert updated.title == "Owner Event"
+    assert updated.owner_id == "owner-alice"
+
+
+def test_ac_cr002_3_another_normal_user_receives_clear_authorization_failure():
+    from campusflow.errors import AuthorizationError
+    service = CampusFlowService(SQLiteCampusFlowRepository())
+    event = service.create_event("Owner Event", 10, "owner-alice")
+    with pytest.raises(AuthorizationError) as exc_info:
+        service.modify_event(event.id, actor_id="bob-intruder", title="Hacked")
+    assert "bob-intruder" in str(exc_info.value)
+
+
+def test_ac_cr002_4_authorization_is_enforced_in_service_not_only_api():
+    from campusflow.errors import AuthorizationError, EventNotFoundError, InvalidEventError
+    service = CampusFlowService(SQLiteCampusFlowRepository(), admins={"admin-boss"})
+    event = service.create_event("Event", 10, "alice")
+
+    # 404 / EventNotFoundError if event does not exist before checking authorization
+    with pytest.raises(EventNotFoundError):
+        service.modify_event(9999, actor_id="alice", title="New")
+
+    # Unauthorized service call
+    with pytest.raises(AuthorizationError):
+        service.modify_event(event.id, actor_id="mallory", title="New")
+
+    # Reuses validation rules and prevents owner_id changing (owner_id stays alice)
+    with pytest.raises(InvalidEventError):
+        service.modify_event(event.id, actor_id="alice", title="   ")
+
+    updated = service.modify_event(event.id, actor_id="admin-boss", title="Admin Edit")
+    assert updated.owner_id == "alice"
+
