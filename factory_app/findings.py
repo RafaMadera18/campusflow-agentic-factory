@@ -32,7 +32,9 @@ ID_PREFIXES = {  # a prefix per source keeps ids unique across agents and checks
     "security": "SEC",
     "scanner": "SCAN",  # deterministic: see deterministic_findings.py
     "scope": "SCOPE",
+    "human": "HF",  # raised by the person doing the review, see run_state.record_human_finding
 }
+RECHECKED_BY = {"human": "reviewer"}  # who confirms a fix; the others are checked by themselves
 
 NONE_MARKER = re.compile(r"^FINDINGS:\s*NONE\b", re.IGNORECASE)
 FINDING_LINE = re.compile(r"^FINDING\s*\|", re.IGNORECASE)
@@ -166,6 +168,25 @@ def add_findings(index: list[dict], parsed: list[dict], review_round: int) -> No
         if finding["id"] in existing:
             raise FindingsError(f"finding {finding['id']} already exists; ids are never reused")
         index.append(new_record(finding, review_round))
+
+
+def rechecker(record: dict) -> str:
+    """The agent that confirms the fix of a finding in a re-review.
+
+    A finding of the Reviewer or of Security is rechecked by the same one. A human finding has
+    no agent of its own: the Reviewer rechecks it, so a fix is never closed by the person who
+    asked for it.
+    """
+    return RECHECKED_BY.get(record["source"], record["source"])
+
+
+def next_id(index: list[dict], source: str) -> str:
+    """The next free id for a source: HF-01, HF-02..."""
+    prefix = ID_PREFIXES[source]
+    numbers = [
+        int(record["id"].split("-")[1]) for record in index if record["id"].startswith(f"{prefix}-")
+    ]
+    return f"{prefix}-{max(numbers, default=0) + 1:02d}"
 
 
 def undecided(index: list[dict]) -> list[dict]:
