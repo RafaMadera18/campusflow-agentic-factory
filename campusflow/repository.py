@@ -125,6 +125,15 @@ class SQLiteCampusFlowRepository:
             return None
         return Registration(row["event_id"], row["user_id"], row["status"])
 
+    def list_waitlisted(self, event_id: int) -> list[Registration]:
+        rows = self.connection.execute(
+            "SELECT event_id, user_id, status FROM registrations "
+            "WHERE event_id = ? AND status = 'WAITLISTED' "
+            "ORDER BY id ASC",
+            (event_id,),
+        ).fetchall()
+        return [Registration(r["event_id"], r["user_id"], r["status"]) for r in rows]
+
     def update_registration_status(
         self, event_id: int, user_id: str, status: str, commit: bool = True
     ) -> bool:
