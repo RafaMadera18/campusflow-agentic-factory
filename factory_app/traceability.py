@@ -44,13 +44,25 @@ def extract_acceptance_criteria(change_request: str) -> list[dict]:
     return criteria
 
 
+# Tests of the factory itself and its evaluation quote acceptance criteria in fixtures; they say
+# nothing about the product, so they never count as coverage of a criterion.
+NOT_PRODUCT_TESTS = (("tests", "factory"), ("tests", "eval"))
+
+
+def is_product_test(path: str) -> bool:
+    """False for the tests of the factory itself and of its evaluation."""
+    return Path(path).parts[:2] not in NOT_PRODUCT_TESTS
+
+
 def find_tests_for(repo_root: Path, ac_ids: list[str]) -> dict[str, list[str]]:
-    """Map each criterion to the tests that cite it, as ``tests/file.py::test_name``."""
+    """Map each criterion to the product tests that cite it, as ``tests/file.py::test_name``."""
     patterns = {ac: _boundary_pattern(ac) for ac in ac_ids}
     result: dict[str, list[str]] = {ac: [] for ac in ac_ids}
     for path in sorted((repo_root / "tests").rglob("*.py")):
         relative = path.relative_to(repo_root)
         if "__pycache__" in relative.parts or any(p.startswith(".") for p in relative.parts):
+            continue
+        if not is_product_test(relative.as_posix()):
             continue
         source = path.read_text(encoding="utf-8")
         try:

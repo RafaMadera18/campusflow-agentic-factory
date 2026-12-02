@@ -1,0 +1,344 @@
+{
+  "change_id": "CR-002",
+  "created_at": "2026-12-01T22:29:34.004393+00:00",
+  "status": "AWAITING_RELEASE_DECISION",
+  "human_gates": {
+    "requirements": "PENDING",
+    "plan": "APPROVED",
+    "review": "APPROVED",
+    "release": "PENDING"
+  },
+  "verification": "PASS",
+  "review": "NOT_RUN",
+  "security": "NOT_RUN",
+  "iterations": 2,
+  "history": [
+    {
+      "at": "2026-12-01T22:29:34.004411+00:00",
+      "to": "INTAKE_PENDING",
+      "note": "run created"
+    },
+    {
+      "at": "2026-12-01T22:30:42.757991+00:00",
+      "to": "INTAKE_COMPLETE",
+      "note": "intake recommends PROCEED"
+    },
+    {
+      "at": "2026-12-01T22:31:40.401701+00:00",
+      "to": "AWAITING_PLAN_APPROVAL",
+      "note": "plan written, waiting for a human"
+    },
+    {
+      "at": "2026-12-01T22:36:53.089571+00:00",
+      "to": "PLAN_APPROVED",
+      "note": "plan gate: APPROVED by Rafael Leonardo Madera L\u00f3pez (tech_lead)"
+    },
+    {
+      "at": "2026-12-01T22:38:32.027639+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-01T22:39:37.037710+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 1)"
+    },
+    {
+      "at": "2026-12-01T22:39:45.302514+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 2"
+    },
+    {
+      "at": "2026-12-01T22:41:35.420471+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 2)"
+    },
+    {
+      "at": "2026-12-01T22:41:40.067442+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 3"
+    },
+    {
+      "at": "2026-12-01T22:42:42.628798+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 3)"
+    },
+    {
+      "at": "2026-12-02T02:55:12.633261+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "resumed: fix batch reset to 0"
+    },
+    {
+      "at": "2026-12-02T02:55:17.412998+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-02T02:56:52.463260+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 1)"
+    },
+    {
+      "at": "2026-12-02T02:57:02.666766+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 2"
+    },
+    {
+      "at": "2026-12-02T02:58:36.785801+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 2)"
+    },
+    {
+      "at": "2026-12-02T02:58:41.425816+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 3"
+    },
+    {
+      "at": "2026-12-02T03:00:58.542776+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 3)"
+    },
+    {
+      "at": "2026-12-02T03:01:17.628282+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "resumed: fix batch reset to 0"
+    },
+    {
+      "at": "2026-12-02T03:01:22.369616+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-02T03:02:49.225328+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 1)"
+    },
+    {
+      "at": "2026-12-02T03:02:56.204735+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 2"
+    },
+    {
+      "at": "2026-12-02T03:03:57.070471+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 2)"
+    },
+    {
+      "at": "2026-12-02T03:04:01.842255+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 3"
+    },
+    {
+      "at": "2026-12-02T03:05:52.973815+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 3)"
+    },
+    {
+      "at": "2026-12-02T04:09:25.856849+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "plan amendment by Rafael Leonardo Madera L\u00f3pez (tech_lead)"
+    },
+    {
+      "at": "2026-12-02T04:09:32.378927+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "resumed: fix batch reset to 0"
+    },
+    {
+      "at": "2026-12-02T04:09:38.588835+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-02T04:11:46.759045+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 1)"
+    },
+    {
+      "at": "2026-12-02T04:11:54.912438+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 2"
+    },
+    {
+      "at": "2026-12-02T04:13:03.163951+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 2)"
+    },
+    {
+      "at": "2026-12-02T04:13:14.124890+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 3"
+    },
+    {
+      "at": "2026-12-02T04:14:27.476998+00:00",
+      "to": "VERIFICATION_PASSED",
+      "note": "deterministic verification passed"
+    },
+    {
+      "at": "2026-12-02T04:14:57.220930+00:00",
+      "to": "AWAITING_REVIEW_DECISIONS",
+      "note": "independent review round 1 done: 0 finding(s) await a human"
+    },
+    {
+      "at": "2026-12-02T04:18:48.807642+00:00",
+      "to": "READY_TO_CONSOLIDATE",
+      "note": "review gate: APPROVED by Rafael Leonardo Madera L\u00f3pez (reviewer)"
+    },
+    {
+      "at": "2026-12-02T04:18:51.554241+00:00",
+      "to": "AWAITING_RELEASE_DECISION",
+      "note": "evidence consolidated (recommendation: READY), waiting for a release decision"
+    }
+  ],
+  "review_round": 1,
+  "traceability": {
+    "change_id": "CR-002",
+    "acceptance_criteria": [
+      {
+        "id": "AC-CR002.1",
+        "text": "owner can modify own event.",
+        "tasks": [
+          "TASK-01",
+          "TASK-02"
+        ],
+        "code": [
+          "campusflow/api.py",
+          "campusflow/errors.py",
+          "campusflow/service.py"
+        ],
+        "tests": [
+          "tests/product/test_cr002_analyst_strengthening.py::test_ac_cr002_1_owner_can_modify_own_event_comprehensive",
+          "tests/product/test_cr002_extra.py::test_ac_cr002_1_boundary_partial_update_owner",
+          "tests/product/test_service.py::test_ac_cr002_1_owner_can_modify_own_event"
+        ],
+        "findings": []
+      },
+      {
+        "id": "AC-CR002.2",
+        "text": "administrator can modify any event.",
+        "tasks": [
+          "TASK-01",
+          "TASK-02"
+        ],
+        "code": [
+          "campusflow/api.py",
+          "campusflow/errors.py",
+          "campusflow/service.py"
+        ],
+        "tests": [
+          "tests/product/test_cr002_analyst_strengthening.py::test_ac_cr002_2_administrator_can_modify_any_event_comprehensive",
+          "tests/product/test_cr002_extra.py::test_ac_cr002_2_boundary_multiple_admins_and_empty_admins_default",
+          "tests/product/test_service.py::test_ac_cr002_2_administrator_can_modify_any_event"
+        ],
+        "findings": []
+      },
+      {
+        "id": "AC-CR002.3",
+        "text": "another normal user receives clear authorization failure.",
+        "tasks": [
+          "TASK-01",
+          "TASK-02"
+        ],
+        "code": [
+          "campusflow/api.py",
+          "campusflow/errors.py",
+          "campusflow/service.py"
+        ],
+        "tests": [
+          "tests/product/test_cr002_analyst_strengthening.py::test_ac_cr002_3_another_normal_user_authorization_failure",
+          "tests/product/test_cr002_extra.py::test_ac_cr002_3_negative_empty_actor_id_and_non_existent_user",
+          "tests/product/test_service.py::test_ac_cr002_3_another_normal_user_receives_clear_authorization_failure"
+        ],
+        "findings": []
+      },
+      {
+        "id": "AC-CR002.4",
+        "text": "authorization is enforced in Service, not only API.",
+        "tasks": [
+          "TASK-01"
+        ],
+        "code": [
+          "campusflow/errors.py",
+          "campusflow/service.py"
+        ],
+        "tests": [
+          "tests/product/test_cr002_analyst_strengthening.py::test_ac_cr002_4_authorization_and_validation_enforced_in_service",
+          "tests/product/test_cr002_extra.py::test_ac_cr002_4_service_enforces_event_existence_before_authorization",
+          "tests/product/test_service.py::test_ac_cr002_4_authorization_is_enforced_in_service_not_only_api"
+        ],
+        "findings": []
+      }
+    ],
+    "uncovered_acceptance_criteria": [],
+    "tasks": [
+      {
+        "id": "TASK-01",
+        "description": "Implement authorization check and service method for modifying events enforcing owner or admin rule",
+        "acceptance_criteria": [
+          "AC-CR002.1",
+          "AC-CR002.2",
+          "AC-CR002.3",
+          "AC-CR002.4"
+        ],
+        "declared_files": [
+          "campusflow/errors.py",
+          "campusflow/service.py",
+          "tests/product/test_service.py"
+        ],
+        "changed_files": [
+          "campusflow/errors.py",
+          "campusflow/service.py",
+          "tests/product/test_service.py"
+        ]
+      },
+      {
+        "id": "TASK-02",
+        "description": "Expose event modification API endpoint mapping authorization failure to HTTP response",
+        "acceptance_criteria": [
+          "AC-CR002.1",
+          "AC-CR002.2",
+          "AC-CR002.3"
+        ],
+        "declared_files": [
+          "campusflow/api.py",
+          "tests/product/test_service.py"
+        ],
+        "changed_files": [
+          "campusflow/api.py",
+          "tests/product/test_service.py"
+        ]
+      }
+    ],
+    "task_problems": [],
+    "tech_lead_scope": [
+      "campusflow/repository.py"
+    ],
+    "unplanned_files": [],
+    "changed_files": {
+      "product": [
+        "campusflow/api.py",
+        "campusflow/errors.py",
+        "campusflow/repository.py",
+        "campusflow/service.py"
+      ],
+      "tests": [
+        "tests/product/test_cr002_analyst_strengthening.py",
+        "tests/product/test_cr002_api.py",
+        "tests/product/test_cr002_extra.py",
+        "tests/product/test_service.py"
+      ]
+    },
+    "findings": [],
+    "scanners": {
+      "semgrep": "SKIPPED",
+      "pip-audit": "PASS",
+      "secret-scan": "PASS"
+    }
+  },
+  "recommendation": {
+    "recommendation": "READY",
+    "blockers": [],
+    "caveats": [
+      "scanner semgrep was SKIPPED: that check gave no evidence"
+    ]
+  }
+}

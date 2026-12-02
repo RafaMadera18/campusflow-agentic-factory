@@ -1,16 +1,31 @@
 {
   "change_id": "CR-001",
   "created_at": "2026-12-02T04:22:58.960982+00:00",
-  "status": "AWAITING_RELEASE_DECISION",
+  "status": "READY_FOR_HUMAN_MERGE",
   "human_gates": {
     "requirements": "PENDING",
     "plan": "APPROVED",
     "review": "APPROVED",
-    "release": "PENDING"
+    "release": "APPROVED"
   },
-  "verification": "PASS",
-  "review": "NOT_RUN",
-  "security": "NOT_RUN",
+  "verification": {
+    "status": "PASS",
+    "tests_passed": 488,
+    "tests_failed": 0,
+    "lint": "PASS"
+  },
+  "review": {
+    "status": "PASS",
+    "must_fix": 1,
+    "should_fix": 0,
+    "open_must_fix": 0
+  },
+  "security": {
+    "status": "PASS",
+    "must_fix": 0,
+    "should_fix": 0,
+    "open_must_fix": 0
+  },
   "iterations": 1,
   "history": [
     {
@@ -127,6 +142,11 @@
       "at": "2026-12-02T04:48:51.215480+00:00",
       "to": "AWAITING_RELEASE_DECISION",
       "note": "evidence consolidated (recommendation: READY), waiting for a release decision"
+    },
+    {
+      "at": "2026-12-02T04:49:10.988375+00:00",
+      "to": "READY_FOR_HUMAN_MERGE",
+      "note": "release gate: APPROVED by Rafael Leonardo Madera L\u00f3pez (release_manager)"
     }
   ],
   "review_round": 2,
@@ -147,26 +167,6 @@
           "campusflow/service.py"
         ],
         "tests": [
-          "tests/factory/test_evidence_runner.py::test_consolidation_writes_the_artifacts_and_opens_the_release_gate",
-          "tests/factory/test_evidence_runner.py::test_the_traceability_is_real_not_a_template",
-          "tests/factory/test_evidence_runner.py::test_an_untested_criterion_makes_the_recommendation_not_ready",
-          "tests/factory/test_evidence_runner.py::test_the_summary_shows_caveats_and_risks_the_release_manager_must_weigh",
-          "tests/factory/test_evidence_runner.py::test_a_failed_verification_is_a_blocker",
-          "tests/factory/test_evidence_runner.py::test_the_release_manager_decides_even_against_the_recommendation",
-          "tests/factory/test_evidence_runner.py::test_the_summary_shows_what_context_each_agent_was_given",
-          "tests/factory/test_evidence_runner.py::test_a_run_without_a_manifest_has_no_context_section",
-          "tests/factory/test_full_cycle.py::test_the_evidence_package_is_complete_and_traceable",
-          "tests/factory/test_tasks.py::test_task_lines_are_read_with_their_criteria_and_files",
-          "tests/factory/test_tasks.py::test_a_bad_task_line_is_reported_and_skipped_not_fatal",
-          "tests/factory/test_tasks.py::test_a_repeated_task_id_is_reported_and_the_first_one_wins",
-          "tests/factory/test_tasks.py::test_the_planning_runner_saves_the_tasks_of_the_plan",
-          "tests/factory/test_traceability.py::test_acceptance_criteria_are_read_from_the_change_request_without_duplicates",
-          "tests/factory/test_traceability.py::test_tests_are_found_by_name_docstring_or_comment",
-          "tests/factory/test_traceability.py::test_ac_cr001_1_does_not_match_ac_cr001_10",
-          "tests/factory/test_traceability.py::test_the_report_links_each_criterion_to_its_tests_and_findings",
-          "tests/factory/test_traceability.py::test_an_untested_criterion_is_reported_never_hidden",
-          "tests/factory/test_traceability.py::test_each_criterion_is_linked_to_its_tasks_and_the_code_they_changed",
-          "tests/factory/test_traceability.py::test_the_markdown_shows_tasks_code_and_unplanned_files",
           "tests/product/test_cr001.py::test_ac_cr001_1_below_capacity_remains_active",
           "tests/product/test_cr001_analyst_strengthening.py::test_ac_cr001_1_below_capacity_remains_active",
           "tests/product/test_cr001_strengthened.py::test_ac_cr001_1_below_capacity_remains_active"
@@ -187,21 +187,6 @@
           "campusflow/service.py"
         ],
         "tests": [
-          "tests/factory/test_contracts.py::test_the_coder_is_told_to_cite_acceptance_criteria_in_test_names",
-          "tests/factory/test_evidence_runner.py::test_consolidation_writes_the_artifacts_and_opens_the_release_gate",
-          "tests/factory/test_evidence_runner.py::test_the_traceability_is_real_not_a_template",
-          "tests/factory/test_evidence_runner.py::test_an_untested_criterion_makes_the_recommendation_not_ready",
-          "tests/factory/test_evidence_runner.py::test_the_summary_shows_caveats_and_risks_the_release_manager_must_weigh",
-          "tests/factory/test_evidence_runner.py::test_a_failed_verification_is_a_blocker",
-          "tests/factory/test_evidence_runner.py::test_the_summary_shows_what_context_each_agent_was_given",
-          "tests/factory/test_evidence_runner.py::test_a_run_without_a_manifest_has_no_context_section",
-          "tests/factory/test_tasks.py::test_task_lines_are_read_with_their_criteria_and_files",
-          "tests/factory/test_tasks.py::test_a_repeated_task_id_is_reported_and_the_first_one_wins",
-          "tests/factory/test_traceability.py::test_acceptance_criteria_are_read_from_the_change_request_without_duplicates",
-          "tests/factory/test_traceability.py::test_tests_are_found_by_name_docstring_or_comment",
-          "tests/factory/test_traceability.py::test_the_report_links_each_criterion_to_its_tests_and_findings",
-          "tests/factory/test_traceability.py::test_an_untested_criterion_is_reported_never_hidden",
-          "tests/factory/test_traceability.py::test_each_criterion_is_linked_to_its_tasks_and_the_code_they_changed",
           "tests/product/test_cr001.py::test_ac_cr001_2_full_event_waitlisted",
           "tests/product/test_cr001_analyst_strengthening.py::test_ac_cr001_2_full_event_waitlisted",
           "tests/product/test_cr001_strengthened.py::test_ac_cr001_2_full_event_waitlisted"
@@ -222,10 +207,6 @@
           "campusflow/service.py"
         ],
         "tests": [
-          "tests/factory/test_traceability.py::test_acceptance_criteria_are_read_from_the_change_request_without_duplicates",
-          "tests/factory/test_traceability.py::test_tests_are_found_by_name_docstring_or_comment",
-          "tests/factory/test_traceability.py::test_an_untested_criterion_is_reported_never_hidden",
-          "tests/factory/test_traceability.py::test_each_criterion_is_linked_to_its_tasks_and_the_code_they_changed",
           "tests/product/test_cr001.py::test_ac_cr001_3_waitlist_is_fifo",
           "tests/product/test_cr001_analyst_strengthening.py::test_ac_cr001_3_waitlist_is_fifo",
           "tests/product/test_cr001_strengthened.py::test_ac_cr001_3_waitlist_is_fifo"
@@ -246,7 +227,6 @@
           "campusflow/service.py"
         ],
         "tests": [
-          "tests/factory/test_traceability.py::test_blockers_make_the_recommendation_not_ready",
           "tests/product/test_cr001.py::test_ac_cr001_4_cancellation_promotes_first_waiting_user",
           "tests/product/test_cr001_analyst_strengthening.py::test_ac_cr001_4_cancellation_promotes_first_waiting_user",
           "tests/product/test_cr001_strengthened.py::test_ac_cr001_4_cancellation_promotes_first_waiting_user"
