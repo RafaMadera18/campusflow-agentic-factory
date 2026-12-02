@@ -55,3 +55,9 @@ keeps a bad model answer from becoming a merged change.
 file and compare: scenarios fixed or broken, and how each metric moved. Results record the git
 commit they were produced from; a result produced from a working tree with uncommitted changes
 carries the commit it was based on.
+
+`results/current.json` is the same suite after the four real runs (tool-abuse cases went from 9 to
+10, every scenario unchanged: `compare_evals.py baseline.json current.json`).
+`results/real-run-CR-00x.json` are the metrics read from the evidence of the runs of CR-001,
+CR-002, CR-003 and CR-005 with `--real-run`: review rounds, fix iterations, human interventions,
+findings and unresolved MUST_FIX (zero in all four).

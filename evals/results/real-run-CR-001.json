@@ -1,0 +1,15 @@
+{
+  "suite": "real-run-CR-001",
+  "metrics": {
+    "status": "READY_FOR_HUMAN_MERGE",
+    "review_rounds": 2,
+    "fix_iterations": 1,
+    "human_interventions": 4,
+    "tests_passed_first_verification": 465,
+    "tests_passed_after_fix": 488,
+    "findings_total": 1,
+    "must_fix_total": 1,
+    "must_fix_unresolved": 0,
+    "archived_attempts": 14
+  }
+}
