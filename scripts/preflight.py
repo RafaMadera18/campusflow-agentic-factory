@@ -56,8 +56,9 @@ def docker_state() -> tuple[bool, bool, list[str]]:
 def ask_model(model: str) -> str | None:
     from google import genai
 
+    client = genai.Client()  # keep the reference: a client nobody holds is closed when collected
     try:
-        genai.Client().models.generate_content(model=model, contents="Reply with one word: ok")
+        client.models.generate_content(model=model, contents="Reply with one word: ok")
     except Exception as error:  # noqa: BLE001 - any failure is the answer
         return str(error)
     return None
