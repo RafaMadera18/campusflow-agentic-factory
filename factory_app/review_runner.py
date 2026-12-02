@@ -241,11 +241,7 @@ def _format_rules(source: str, recheck_ids: list[str], taken_ids: list[str]) -> 
 def run_scanners(repo_root: Path = ROOT) -> dict[str, str]:
     """Run available deterministic scanners; missing tools are explicit SKIPPED evidence."""
     return {
-        "07a-semgrep.txt": _run_scanner(
-            repo_root,
-            "semgrep",
-            ["semgrep", "scan", "--config", "p/python", "--metrics", "off", "--json"],
-        ),
+        "07a-semgrep.txt": run_semgrep(repo_root),
         "07b-pip-audit.txt": _run_scanner(
             repo_root,
             "pip-audit",
@@ -255,26 +251,83 @@ def run_scanners(repo_root: Path = ROOT) -> dict[str, str]:
     }
 
 
-def _run_scanner(repo_root: Path, executable: str, command: list[str]) -> str:
+SEMGREP_ARGS = ["--config", "p/python", "--metrics", "off", "--json"]
+SEMGREP_TARGETS = ["campusflow", "factory_app", "scripts"]  # the code, not .venv, runs or tests
+SEMGREP_IMAGE = "semgrep/semgrep"
+DOCKER_TIMEOUT = 900  # the first run pulls the image
+
+
+def run_semgrep(repo_root: Path = ROOT) -> str:
+    """SAST with Semgrep: the installed tool, or the official container when it is not installed.
+
+    Semgrep does not run on native Windows, where every run used to report SKIPPED and the
+    Security evidence had no SAST. With Docker running, the repository is mounted read-only in
+    the official image, so the scan cannot change anything. When neither is available the
+    evidence says so explicitly and the consolidation lists it as a caveat.
+    """
+    if shutil.which("semgrep") is not None:
+        command = ["semgrep", "scan", *SEMGREP_ARGS, *SEMGREP_TARGETS]
+        return _run_scanner(repo_root, "semgrep", command)
+    if shutil.which("docker") is None:
+        return (
+            "SCANNER: SKIPPED\nTool: semgrep\n"
+            "Reason: neither semgrep nor docker is available\n"
+        )
+    if not _docker_running():
+        return "SCANNER: SKIPPED\nTool: semgrep\nReason: docker is installed but not running\n"
+    command = [
+        "docker", "run", "--rm", "-v", f"{repo_root}:/src:ro", "-w", "/src",
+        SEMGREP_IMAGE, "semgrep", "scan", *SEMGREP_ARGS, *SEMGREP_TARGETS,
+    ]
+    return _run_scanner(
+        repo_root, "docker", command, tool="semgrep", timeout=DOCKER_TIMEOUT,
+        via=f"docker image {SEMGREP_IMAGE}, repository mounted read-only",
+    )
+
+
+def _docker_running() -> bool:
+    try:
+        completed = subprocess.run(
+            ["docker", "info"], text=True, capture_output=True, timeout=30, check=False
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return completed.returncode == 0
+
+
+def _run_scanner(
+    repo_root: Path,
+    executable: str,
+    command: list[str],
+    *,
+    tool: str | None = None,
+    timeout: int = SCANNER_TIMEOUT,
+    via: str | None = None,
+) -> str:
+    tool = tool or executable
     if shutil.which(executable) is None:
-        return f"SCANNER: SKIPPED\nTool: {executable}\nReason: executable not available\n"
+        return f"SCANNER: SKIPPED\nTool: {tool}\nReason: executable not available\n"
     try:
         completed = subprocess.run(
             command,
             cwd=repo_root,
             text=True,
+            encoding="utf-8",  # scanners print UTF-8; the Windows default (cp1252) cannot read it
+            errors="replace",
             capture_output=True,
-            timeout=SCANNER_TIMEOUT,
+            timeout=timeout,
             check=False,
         )
     except (OSError, subprocess.TimeoutExpired) as error:
-        return f"SCANNER: SKIPPED\nTool: {executable}\nReason: {error}\n"
+        return f"SCANNER: SKIPPED\nTool: {tool}\nReason: {error}\n"
+    via_line = f"Via: {via}\n" if via else ""
     return (
         f"SCANNER: {'PASS' if completed.returncode == 0 else 'FAIL'}\n"
-        f"Tool: {executable}\n"
+        f"Tool: {tool}\n"
+        f"{via_line}"
         f"Exit code: {completed.returncode}\n\n"
-        f"{completed.stdout.rstrip()}\n"
-        f"{completed.stderr.rstrip()}\n"
+        f"{(completed.stdout or '').rstrip()}\n"
+        f"{(completed.stderr or '').rstrip()}\n"
     )
 
 

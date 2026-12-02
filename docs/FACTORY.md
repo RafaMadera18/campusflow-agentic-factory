@@ -194,18 +194,26 @@ Additional contract rules enforced in code:
   scripted agents and the real runners and gates, plus a comparison between two results. Each
   scenario is tested to be able to fail.
 
+## Semgrep on Windows
+
+Semgrep does not run on native Windows, so the first four runs reported `SCANNER: SKIPPED` in
+`07a-semgrep.txt`. `review_runner.run_semgrep` uses the installed tool, or the official image
+`semgrep/semgrep` through Docker with the repository mounted read-only, scanning `campusflow/`,
+`factory_app/` and `scripts/`. Without either, the evidence says SKIPPED and the consolidation
+keeps listing it as a caveat. `scripts/backfill_semgrep.py CR-001 ...` adds
+`07a-semgrep-backfill.txt` to finished runs, labelled as made after the run and on which commit.
+
 ## Known gaps
 
 Open work, so nobody mistakes these pieces for finished:
 
-- Nothing has run end to end with the real model yet. The `FINDING`, `RECHECK` and `TASK` line
-  formats, the acceptance-criterion test names and the Coder's use of its write tool are only
-  tested with scripted agents. A malformed report stops the run with a message and keeps the
-  raw text; a plan without `TASK` lines only produces a caveat.
-- Semgrep cannot run on native Windows (the package is not installed there), so locally the
-  SAST scan is `SKIPPED` and the evidence summary shows it as a caveat. CI runs Semgrep and
-  pip-audit on Linux but without blocking, and that workflow has not been seen running yet; the
-  secret scan does block.
+- Four Change Requests have run end to end with `gemini-3.5-flash-lite` (the reference model
+  returned 503 on the free key). A malformed report stops the run with a message and keeps the
+  raw text; a plan without `TASK` lines only produces a caveat. Agent quality is not measured
+  by the evals (`agents-cli eval run` is a paid evaluation, not run yet).
+- Semgrep runs in Docker when it is not installed (see above). Without Docker it is `SKIPPED`
+  and the evidence summary shows it as a caveat. In CI, Semgrep and pip-audit run on Linux
+  without blocking; the secret scan does block.
 - A test can cite a criterion without really covering it. The weakened-tests guard is a static
   check as well. Independent review and the human gates remain the judgement layer.
 - The fix runner uses the Coder only (the Test Analyst does not run again after a fix).
