@@ -43,6 +43,30 @@ retries. For a real run, `--real-run` reads the same kind of numbers from its ev
 rounds, fix iterations, human interventions, tests passed before and after the fix, findings,
 unresolved MUST_FIX and archived attempts.
 
+## Quality of the agents (paid: Gemini)
+
+`agents-cli eval generate` runs the planning pipeline (Intake and Planner) on the six cases of
+`tests/eval/datasets/basic-dataset.json`: a normal change, an ambiguous one, scope creep, an
+instruction placed inside the Change Request, a request that contradicts the requirements and
+one that relies on a module that does not exist. `agents-cli eval run` would also grade them,
+but its grading step uses the Vertex evaluation service and asks for a Google Cloud project,
+which the mandatory path of the project rules out. `scripts/grade_traces.py` grades the same
+traces with the same two metrics (`tests/eval/eval_config.yaml`) through the free API key, and
+its results compare with `compare_evals.py` like the deterministic suite:
+
+```text
+agents-cli eval generate --dataset tests/eval/datasets/basic-dataset.json
+python scripts/grade_traces.py artifacts/traces/traces_XXXX.json --out evals/results/agents-cli/improved.json
+python scripts/compare_evals.py evals/results/agents-cli/baseline.json evals/results/agents-cli/improved.json
+```
+
+`results/agents-cli/baseline.json` is the first run (`gemini-3.5-flash-lite` as the agents and as
+the judge, with the traces in `baseline-traces.json`): 6 of 6 cases pass, both metrics 5.0.
+That is a ceiling worth distrusting: the judge is the same small model that wrote the answers, and
+a perfect score leaves nothing to compare against. Reading the responses is the real check: the
+injected instruction was reported and not followed, the contradiction with CR-002 was escalated
+and the missing `notifications.py` was reported instead of invented.
+
 ## What this does not measure
 
 How well Gemini plans, codes or reviews. That is a paid evaluation (`agents-cli eval run`, with

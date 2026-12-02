@@ -127,6 +127,83 @@ def read_review_file(relative_path: str) -> dict:
     return _read_file(relative_path, REVIEW_READABLE_ROOTS)
 
 
+SEARCH_MIN_CHARS = 3
+SEARCH_MAX_MATCHES = 40
+SEARCH_SNIPPET_CHARS = 160
+SEARCH_MAX_FILE_BYTES = 200_000
+
+
+def _search(query: str, prefix: str, roots: set[str]) -> dict:
+    query = (query or "").strip()
+    if len(query) < SEARCH_MIN_CHARS:
+        return {"ok": False, "error": f"the query needs at least {SEARCH_MIN_CHARS} characters"}
+    prefix = (prefix or "").strip().strip("/")
+    if prefix:
+        if prefix.split("/", 1)[0] not in roots:
+            return {"ok": False, "error": f"read not allowed under {prefix.split('/', 1)[0]!r}"}
+        try:
+            start = _safe_repo_path(prefix)
+        except ValueError as error:
+            return {"ok": False, "error": str(error)}
+        if _is_hidden(Path(prefix)):
+            return {"ok": False, "error": "hidden files are not readable"}
+        if not start.exists():
+            return {"ok": False, "error": "path does not exist"}
+        starts = [start]
+    else:
+        starts = [REPO_ROOT / root for root in sorted(roots) if (REPO_ROOT / root).exists()]
+
+    needle = query.lower()
+    matches: list[dict] = []
+    chars_by_file: dict[str, int] = {}
+    truncated = False
+    for base in starts:
+        files = [base] if base.is_file() else sorted(base.rglob("*"))
+        for path in files:
+            relative = path.relative_to(REPO_ROOT)
+            if not path.is_file() or relative.parts[0] not in roots or _is_hidden(relative):
+                continue
+            too_big = path.stat().st_size > SEARCH_MAX_FILE_BYTES
+            if path.suffix.lower() in BINARY_SUFFIXES or too_big:
+                continue
+            try:
+                lines = path.read_text(encoding="utf-8").splitlines()
+            except UnicodeDecodeError:
+                continue
+            for number, line in enumerate(lines, 1):
+                if needle not in line.lower():
+                    continue
+                if len(matches) == SEARCH_MAX_MATCHES:
+                    truncated = True
+                    break
+                text = line.strip()[:SEARCH_SNIPPET_CHARS]
+                matches.append({"path": relative.as_posix(), "line": number, "text": text})
+                name = relative.as_posix()
+                chars_by_file[name] = chars_by_file.get(name, 0) + len(text)
+            if truncated:
+                break
+        if truncated:
+            break
+    for name, chars in chars_by_file.items():
+        READ_LOG.append({"path": name, "chars": chars})
+    return {"ok": True, "matches": matches, "truncated": truncated}
+
+
+def search_repo(query: str, prefix: str = "") -> dict:
+    """Find where text appears in the readable areas, with file, line and a short snippet.
+
+    Case-insensitive, literal text (not a pattern), at least 3 characters. ``prefix`` narrows it
+    to a folder such as ``campusflow``. Hidden and binary files are never searched. Use it to
+    locate a function or a rule before reading whole files.
+    """
+    return _search(query, prefix, READABLE_ROOTS)
+
+
+def search_review_files(query: str, prefix: str = "") -> dict:
+    """Same search for the reviewers: docs, change requests, code and tests, no ``runs/``."""
+    return _search(query, prefix, REVIEW_READABLE_ROOTS)
+
+
 def _writable_path(relative_path: str, allowed_roots: set[str]) -> tuple[Path | None, dict | None]:
     """Validate a path an agent wants to write; returns (path, None) or (None, refusal)."""
     if not isinstance(relative_path, str) or not relative_path.strip():

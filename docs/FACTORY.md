@@ -105,7 +105,10 @@ is refused. On the review gate:
 Additional contract rules enforced in code:
 
 - Context engineering: prompts carry the CR, the plan and a bounded `git diff`; never the
-  whole repository. `docs/REPO_MAP.md` guides selective reads.
+  whole repository. `docs/REPO_MAP.md` guides selective reads, and every agent that reads can
+  also search (`search_repo`; the reviewers get `search_review_files`, which refuses `runs/`):
+  literal, case-insensitive, at most 40 short matches, no hidden or binary files. The files that
+  matched appear in the context manifest like any other read.
 - Reviewer and Security run in clean, independent sessions: they never receive the Coder's
   history or reasoning, only the files listed above. Their read tools refuse `runs/`, so
   they cannot fetch `05-coder-report.md` either (`tests/factory/test_tools.py`).
