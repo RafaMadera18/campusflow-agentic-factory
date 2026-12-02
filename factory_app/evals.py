@@ -645,7 +645,7 @@ def compare_results(baseline: dict, improved: dict) -> dict:
 
 
 # --- metrics of a real run ----------------------------------------------------------------------
-HUMAN_DECISION_NOTE = re.compile(r"^(\w+ gate: \w+|finding \S+: \w+) by ")
+HUMAN_DECISION_NOTE = run_state.HUMAN_NOTE  # gates, findings decided or raised, amendments
 
 
 def run_metrics(folder: Path) -> dict:
@@ -670,6 +670,16 @@ def run_metrics(folder: Path) -> dict:
             for f in index
         ),
         "archived_attempts": len(list(folder.glob("*.attempt-*"))),
+        **_timing_metrics(state),
+    }
+
+
+def _timing_metrics(state: dict) -> dict:
+    timing = run_state.timing_summary(state)
+    return {
+        "elapsed_seconds": timing["elapsed_seconds"],
+        "automatic_seconds_approx": timing["automatic_seconds"],
+        "human_seconds_approx": timing["human_seconds"],
     }
 
 

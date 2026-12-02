@@ -171,6 +171,14 @@ Additional contract rules enforced in code:
   waits for a decision like any other: accepted, the Coder fixes it, the fix is re-verified and
   the Reviewer agent rechecks it (so the author of the request does not close it). The review
   cannot be approved while it is undecided or its fix is not rechecked.
+- Every decision file has a readable `.md` next to its `.json` (`04-human-plan-approval.md`,
+  `10-human-review-decisions.md`...). The JSON is the record the factory reads; the Markdown is
+  derived from it each time, because the project lists these artifacts as Markdown.
+- `factory-run.json` has the shape the project shows: `requirements`, `plan`, `implementation`,
+  `test_analysis`, `verification` (tests, lint), `review`, `security` (`high` and `medium` are
+  its MUST_FIX and SHOULD_FIX), `evidence`, `human_gates` by role (`NOT_REQUIRED` when the
+  Intake found nothing to clarify) and an approximate `timing` split between what the factory
+  did and what waited for people. `factory-state.json` keeps its gates by name.
 - The independent reviewers read `docs/ARCHITECTURE.md`, which holds only the product
   architecture (about 1,200 characters); the factory design is in this file. Keeping them apart
   cut what each reviewer reads by roughly half, and a test (`test_review_context.py`) fails if

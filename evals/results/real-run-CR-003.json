@@ -10,6 +10,9 @@
     "findings_total": 2,
     "must_fix_total": 0,
     "must_fix_unresolved": 0,
-    "archived_attempts": 7
+    "archived_attempts": 13,
+    "elapsed_seconds": 67351,
+    "automatic_seconds_approx": 6016,
+    "human_seconds_approx": 61335
   }
 }

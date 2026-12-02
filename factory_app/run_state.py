@@ -13,6 +13,7 @@ This module is plain Python on purpose: no LLM is involved in these checks.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -296,6 +297,7 @@ def record_decision(
     else:
         evidence.pop("finding_id")
         path = write_evidence(folder, rule.evidence_file, json.dumps(evidence, indent=2))
+    write_markdown_companion(path)
 
     state["human_gates"][gate] = decision
     new_status = rule.status_after.get(decision, state["status"])
@@ -501,7 +503,80 @@ def _append_to_log(folder: Path, filename: str, entry: dict) -> Path:
         log = {"change_id": entry["change_id"], "decisions": []}
     log["decisions"].append(entry)
     path.write_text(json.dumps(log, indent=2), encoding="utf-8")
+    write_markdown_companion(path)
     return path
+
+
+DECISION_TITLES = {
+    "02-human-requirement-decision": "Human decision on the requirements (Product Owner)",
+    "04-human-plan-approval": "Human decision on the plan (Tech Lead)",
+    "04b-plan-amendments": "Amendments of the Tech Lead to the approved plan",
+    "10-human-review-decisions": "Human decisions of the review (Reviewer)",
+    "15-release-decision": "Human decision on the release (Release Manager)",
+}
+
+
+def write_markdown_companion(json_path: Path) -> Path:
+    """Write the readable ``.md`` next to a decision file (``.json`` stays the record).
+
+    The project lists these artifacts as Markdown. The JSON is what the factory reads, so the
+    Markdown is derived from it every time and never edited by hand.
+    """
+    json_path = Path(json_path)
+    data = json.loads(json_path.read_text(encoding="utf-8"))
+    entries = data["decisions"] if "decisions" in data else [data]
+    title = DECISION_TITLES.get(json_path.stem, json_path.stem)
+    change_id = data.get("change_id", json_path.parent.name)
+    lines = [f"# {title}", "", f"Change Request: {change_id}", ""]
+    for number, entry in enumerate(entries, 1):
+        lines.append(f"## {number}. {_entry_heading(entry)}")
+        lines.append("")
+        for key, value in entry.items():
+            if value in (None, "", []) or key == "change_id":
+                continue
+            shown = ", ".join(map(str, value)) if isinstance(value, list) else value
+            lines.append(f"- **{key}**: {shown}")
+        lines.append("")
+    path = json_path.with_suffix(".md")
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return path
+
+
+def _entry_heading(entry: dict) -> str:
+    what = entry.get("decision") or entry.get("kind") or entry.get("instruction", "")[:40]
+    subject = entry.get("finding_id") or entry.get("gate") or "decision"
+    return f"{subject}: {what}"
+
+
+HUMAN_NOTE = re.compile(
+    r"^(\w+ gate: \w+|finding \S+: \w+|finding \S+ raised|plan amendment) by "
+)
+
+
+def timing_summary(state: dict) -> dict:
+    """Approximate time of a run, from the history of its state.
+
+    ``automatic_seconds`` adds the time until each step the factory did on its own (agents,
+    verification, scanners); ``human_seconds`` the time until each human decision. A step that
+    waited for a person before starting counts that wait, so these are approximations.
+    """
+    history = state["history"]
+    moments = [datetime.fromisoformat(entry["at"]) for entry in history]
+    automatic = human = 0.0
+    for previous, current, entry in zip(moments, moments[1:], history[1:], strict=False):
+        seconds = (current - previous).total_seconds()
+        if HUMAN_NOTE.match(entry["note"]):
+            human += seconds
+        else:
+            automatic += seconds
+    return {
+        "approximate": True,
+        "started_at": history[0]["at"] if history else None,
+        "last_event_at": history[-1]["at"] if history else None,
+        "elapsed_seconds": round((moments[-1] - moments[0]).total_seconds()) if moments else 0,
+        "automatic_seconds": round(automatic),
+        "human_seconds": round(human),
+    }
 
 
 def _checked_scope_files(gate: str, decision: str, scope_files: list[str] | None) -> list[str]:

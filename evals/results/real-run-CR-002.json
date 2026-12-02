@@ -4,12 +4,15 @@
     "status": "READY_FOR_HUMAN_MERGE",
     "review_rounds": 1,
     "fix_iterations": 2,
-    "human_interventions": 3,
+    "human_interventions": 4,
     "tests_passed_first_verification": 446,
     "tests_passed_after_fix": null,
     "findings_total": 0,
     "must_fix_total": 0,
     "must_fix_unresolved": 0,
-    "archived_attempts": 33
+    "archived_attempts": 39,
+    "elapsed_seconds": 21096,
+    "automatic_seconds_approx": 16600,
+    "human_seconds_approx": 4496
   }
 }
