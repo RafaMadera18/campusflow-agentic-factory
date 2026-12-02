@@ -362,6 +362,80 @@ def record_plan_amendment(
     return path
 
 
+def record_human_finding(
+    change_id: str,
+    *,
+    severity: str,
+    title: str,
+    evidence: str,
+    decided_by: str,
+    role: str,
+    runs_dir: Path = RUNS_DIR,
+) -> str:
+    """Raise a finding the independent reviewers missed. Returns its id (``HF-01``...).
+
+    The agents can report ``FINDINGS: NONE`` on code that still breaks a condition the Tech
+    Lead set. The person doing the review says so here, with a name and a role, and the finding
+    takes the same path as any other: it waits for a decision, an accepted one authorizes the
+    Coder to fix it, the fix is re-verified and the Reviewer rechecks it. Only while the review
+    is open, and the run stays in that status.
+    """
+    if role not in REVIEW_ROLES:
+        raise GateError(
+            f"human findings cannot be raised by role {role!r}; allowed: {list(REVIEW_ROLES)}"
+        )
+    if severity not in findings.SEVERITIES:
+        raise GateError(f"severity must be one of {list(findings.SEVERITIES)}, not {severity!r}")
+    title, evidence = _plain(title), _plain(evidence)
+    if not title or not evidence:
+        raise GateError("a human finding needs a title and the evidence for it")
+    if not decided_by.strip():
+        raise GateError("decided_by (the person who raised it) is required")
+
+    state = load_state(change_id, runs_dir)
+    if state["status"] != AWAITING_REVIEW_DECISIONS:
+        raise GateError(
+            f"findings can only be raised when the run is {AWAITING_REVIEW_DECISIONS} "
+            f"(currently {state['status']})"
+        )
+
+    folder = run_folder(change_id, runs_dir)
+    index = findings.load_findings(folder)
+    finding_id = findings.next_id(index, "human")
+    review_round = state.get("review_round", 1)
+    findings.add_findings(
+        index,
+        [{"id": finding_id, "source": "human", "severity": severity, "title": title,
+          "evidence": evidence}],
+        review_round=review_round,
+    )
+    findings.save_findings(folder, index)
+    _append_to_log(
+        folder,
+        REVIEW_LOG_FILE,
+        {
+            "change_id": state["change_id"],
+            "gate": "review",
+            "finding_id": finding_id,
+            "kind": "raised",
+            "severity": severity,
+            "title": title,
+            "decided_by": decided_by.strip(),
+            "role": role,
+            "recorded_at": _now(),
+        },
+    )
+    note = f"finding {finding_id} raised by {decided_by.strip()} ({role})"
+    transition(state, state["status"], note)
+    save_state(change_id, state, runs_dir)
+    return finding_id
+
+
+def _plain(text: str) -> str:
+    """One line without the pipe that separates the fields of an agent's FINDING line."""
+    return " ".join(text.replace("|", "/").split())
+
+
 def record_finding_decision(
     change_id: str,
     finding_id: str,

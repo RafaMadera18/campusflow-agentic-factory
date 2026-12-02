@@ -143,7 +143,7 @@ def _update_findings(
             findings.parse_report(
                 report,
                 source,
-                expected_rechecks=[f["id"] for f in recheck if f["source"] == source],
+                expected_rechecks=[f["id"] for f in recheck if findings.rechecker(f) == source],
             )
             for source, report in (("reviewer", review_report), ("security", security_report))
         ]
@@ -189,7 +189,7 @@ class _ReviewContext:
         if scanner_results:
             scanners = "\n\n".join(f"{n}:\n{c.strip()}" for n, c in scanner_results.items())
             parts.append(f"<scanner_evidence>\n{scanners}\n</scanner_evidence>")
-        mine = [f for f in self.recheck if f["source"] == source]
+        mine = [f for f in self.recheck if findings.rechecker(f) == source]
         if mine:
             parts.append(_recheck_block(mine))
         parts.append(_format_rules(source, [f["id"] for f in mine], self.taken_ids))

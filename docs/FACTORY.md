@@ -164,6 +164,13 @@ Additional contract rules enforced in code:
   is a new signed entry in `04b-plan-amendments.json` and the status does not change. The Coder,
   the Test Analyst and the fix Coder receive them in a `<tech_lead_amendments>` section after the
   conditions, and the scope check honors the files they add.
+- The independent reviewers can answer `FINDINGS: NONE` on code that still breaks a condition
+  the Tech Lead set. While the review is open the person doing it can raise a finding with
+  `scripts/raise_finding.py CR-001 MUST_FIX "<title>" "<evidence>" --by <name> --role reviewer`.
+  It gets an id `HF-nn`, is logged in `10-human-review-decisions.json` with who raised it, and
+  waits for a decision like any other: accepted, the Coder fixes it, the fix is re-verified and
+  the Reviewer agent rechecks it (so the author of the request does not close it). The review
+  cannot be approved while it is undecided or its fix is not rechecked.
 - The independent reviewers read `docs/ARCHITECTURE.md`, which holds only the product
   architecture (about 1,200 characters); the factory design is in this file. Keeping them apart
   cut what each reviewer reads by roughly half, and a test (`test_review_context.py`) fails if
