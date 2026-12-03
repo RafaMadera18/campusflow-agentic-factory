@@ -13,17 +13,48 @@ import time
 from collections.abc import Callable
 from typing import TypeVar
 
+import httpx
+
 T = TypeVar("T")
 
 # HTTP status codes worth retrying. Anything else (400, 401, 403, 404...) is our mistake
 # and retrying would only waste quota.
 RETRYABLE_STATUS_CODES = {429, 500, 503}
+# The connection itself failed (the server hung up, a timeout, a reset). There is no HTTP status to
+# read, but waiting and trying again is just as right as for a 503. A run was killed by one of these
+# ("Server disconnected without sending a response") because only status codes were retried.
+TRANSPORT_ERRORS = (
+    httpx.RemoteProtocolError,
+    httpx.ConnectError,
+    httpx.ReadError,
+    httpx.WriteError,
+    httpx.ConnectTimeout,
+    httpx.ReadTimeout,
+    httpx.WriteTimeout,
+    httpx.PoolTimeout,
+    ConnectionError,
+    TimeoutError,
+)
 MAX_DELAY = 120.0  # never wait longer than this for one retry, whatever the server suggests
 HINT_MARGIN = 1.0  # seconds added to a delay the server asked for, so we do not land early
 _DURATION = re.compile(r"^\s*([\d.]+)\s*(ms|s)\s*$")
 _MESSAGE_HINT = re.compile(r"retry in ([\d.]+)\s*(ms|s)\b", re.IGNORECASE)
 
 logger = logging.getLogger(__name__)
+
+
+def is_retryable(error: BaseException) -> bool:
+    """A busy or rate-limited model (by status code) or a failed connection, also when wrapped."""
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if getattr(current, "code", None) in RETRYABLE_STATUS_CODES:
+            return True
+        if isinstance(current, TRANSPORT_ERRORS):
+            return True
+        current = current.__cause__ or current.__context__
+    return False
 
 
 def suggested_delay(error: BaseException) -> float | None:
@@ -83,8 +114,7 @@ def call_with_retries(
         try:
             return call()
         except Exception as error:
-            is_retryable = getattr(error, "code", None) in RETRYABLE_STATUS_CODES
-            if not is_retryable or attempt == max_attempts:
+            if not is_retryable(error) or attempt == max_attempts:
                 raise
             delay = base_delay * 2 ** (attempt - 1)
             hint = suggested_delay(error)
@@ -93,7 +123,7 @@ def call_with_retries(
             delay = min(delay, MAX_DELAY)
             logger.warning(
                 "Model call failed (%s). Retrying in %ss (attempt %s of %s)",
-                error.code,
+                getattr(error, "code", type(error).__name__),
                 delay,
                 attempt,
                 max_attempts,

@@ -5,7 +5,8 @@ Usage:
   # 2. then:
   python scripts/record_fix.py CR-006 "removed an unused import" --by Rafa --role tech_lead
 
-Only for a run stuck in VERIFICATION_FAILED or FIX_VERIFICATION_FAILED. It records who changed
+Only for a run stuck in VERIFICATION_FAILED or FIX_VERIFICATION_FAILED, or cut short in
+CODING_COMPLETE (before its verification). It records who changed
 what and why (05b-human-fixes.json), runs the same Verification Gate as for the Coder (pytest,
 ruff, the weakened-tests guard) and moves the run on only if it is green. No model is called.
 """

@@ -177,7 +177,8 @@ Additional contract rules enforced in code:
 - A person can also correct the code of a stuck run by hand. They edit `campusflow/` or `tests/`
   on the run's branch and record it with
   `scripts/record_fix.py CR-006 "<what and why>" --by <name> --role tech_lead` (or `reviewer`).
-  Only while the run is `VERIFICATION_FAILED` or `FIX_VERIFICATION_FAILED`. The factory writes
+  Only while the run is `VERIFICATION_FAILED`, `FIX_VERIFICATION_FAILED` or `CODING_COMPLETE` (a run
+  cut short before its verification). The factory writes
   who, role, why, the files and a digest of the change in `05b-human-fixes.json` (and `.md`),
   runs the same Verification Gate as for the Coder (pytest, ruff, the weakened-tests guard) and
   moves the run to `VERIFICATION_PASSED` (or `FIX_VERIFICATION_PASSED`) only if it is green, so a

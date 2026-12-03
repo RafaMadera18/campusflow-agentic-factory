@@ -24,6 +24,7 @@ from pathlib import Path
 
 from . import run_state, tools, verification
 from .run_state import (
+    CODING_COMPLETE,
     FIX_VERIFICATION_FAILED,
     FIX_VERIFICATION_PASSED,
     RUNS_DIR,
@@ -36,9 +37,12 @@ __all__ = ["HUMAN_FIX_FILE", "HumanFixResult", "run_human_fix"]
 
 HUMAN_FIX_FILE = "05b-human-fixes.json"
 HUMAN_FIX_ROLES = ("tech_lead", "reviewer")  # the people who answer for the code of a run
-# stuck status -> (evidence file the verification goes to, status when it passes)
+# stuck status -> (evidence file the verification goes to, status when it passes).
+# CODING_COMPLETE is a run cut short after the Coder and before its verification (a rate limit,
+# a lost connection, a process stopped): the same gate decides, with the person's edit in the tree.
 STUCK = {
     VERIFICATION_FAILED: ("07-verification.txt", VERIFICATION_PASSED),
+    CODING_COMPLETE: ("07-verification.txt", VERIFICATION_PASSED),
     FIX_VERIFICATION_FAILED: ("12-re-verification.txt", FIX_VERIFICATION_PASSED),
 }
 
@@ -78,7 +82,7 @@ def run_human_fix(
     if state["status"] not in STUCK:
         raise RunStateError(
             f"{change_id} is {state['status']}. A correction by hand is for a stuck run: "
-            f"{' or '.join(STUCK)}."
+            f"{', '.join(STUCK)}."
         )
     run_state.require_gate_approved(change_id, "plan", runs_dir)
 
