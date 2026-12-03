@@ -1,0 +1,30 @@
+VERIFICATION: FAIL
+
+$ C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Scripts\python.exe -m pytest -q
+exit code: -1
+Command '['C:\\Users\\rafa_\\Documents\\Github\\campusflow-agentic-factory\\.venv\\Scripts\\python.exe', '-m', 'pytest', '-q']' timed out after 300 seconds
+
+$ C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Scripts\python.exe -m ruff check campusflow tests factory_app scripts
+exit code: 1
+F401 [*] `os` imported but unused
+ --> tests\product\test_cr006.py:2:8
+  |
+1 | import importlib
+2 | import os
+  |        ^^
+3 |
+4 | import pytest
+  |
+help: Remove unused import: `os`
+  |
+1 | import importlib
+  - import os
+2 |
+  |
+
+Found 1 error.
+[*] 1 fixable with `--fix`.
+
+$ weakened-tests guard (tests/ compared with HEAD)
+exit code: 0
+no test was removed, weakened or skipped

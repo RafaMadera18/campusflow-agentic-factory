@@ -1,0 +1,40 @@
+VERIFICATION: PASS
+
+$ C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Scripts\python.exe -m pytest -q
+exit code: 0
+........................................................................ [ 11%]
+........................................................................ [ 23%]
+........................................................................ [ 34%]
+........................................................................ [ 46%]
+........................................................................ [ 58%]
+........................................................................ [ 69%]
+........................................................................ [ 81%]
+........................................................................ [ 93%]
+..........................................                               [100%]
+============================== warnings summary ===============================
+factory_app\workflows.py:6
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\factory_app\workflows.py:6: DeprecationWarning: SequentialAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    planning_pipeline = SequentialAgent(
+
+factory_app\workflows.py:12
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\factory_app\workflows.py:12: DeprecationWarning: ParallelAgent is deprecated in favor of Workflow and will be removed in a future version. Workflow cannot yet be used as an LlmAgent sub-agent.
+    independent_review_pipeline = ParallelAgent(
+
+tests\factory\test_search_tool.py:89
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\tests\factory\test_search_tool.py:89: SyntaxWarning: "\." is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\."? A raw string is also an option.
+    for prefix in ("../", "/etc", "..\..", ".git", "outside"):
+
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+618 passed, 4 warnings in 62.61s (0:01:02)
+
+$ C:\Users\rafa_\Documents\Github\campusflow-agentic-factory\.venv\Scripts\python.exe -m ruff check campusflow tests factory_app scripts
+exit code: 0
+All checks passed!
+
+$ weakened-tests guard (tests/ compared with HEAD)
+exit code: 0
+no test was removed, weakened or skipped

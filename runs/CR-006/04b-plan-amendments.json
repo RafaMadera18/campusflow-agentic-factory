@@ -1,0 +1,14 @@
+{
+  "change_id": "CR-006",
+  "decisions": [
+    {
+      "change_id": "CR-006",
+      "gate": "plan",
+      "kind": "amendment",
+      "instruction": "Lo \u00fanico que falla es ruff, todos los tests pasan: ordena los imports de campusflow/api.py (import os en su propio bloque, separado de los imports de fastapi y pydantic, y esos en orden alfab\u00e9tico) y de tests/product/test_cr006.py (terceros y propios en bloques separados), y parte en dos la l\u00ednea de tests/product/test_cr006.py que pasa de 100 caracteres. No cambies nada m\u00e1s: el c\u00f3digo de campusflow/ ya cumple las condiciones, no toques la l\u00f3gica ni debilites ninguna aserci\u00f3n.",
+      "decided_by": "Carlos Israel Ruz Ruz",
+      "role": "tech_lead",
+      "recorded_at": "2026-12-02T23:42:25.147145+00:00"
+    }
+  ]
+}

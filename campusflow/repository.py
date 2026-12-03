@@ -64,12 +64,13 @@ class SQLiteCampusFlowRepository:
         ).fetchall()
         return [Event(r["id"], r["title"], r["capacity"], r["owner_id"]) for r in rows]
 
-    def update_event(self, event_id: int, title: str, capacity: int) -> Event:
+    def update_event(self, event_id: int, title: str, capacity: int, commit: bool = True) -> Event:
         self.connection.execute(
             "UPDATE events SET title = ?, capacity = ? WHERE id = ?",
             (title, capacity, event_id),
         )
-        self.connection.commit()
+        if commit:
+            self.connection.commit()
         return self.get_event(event_id)  # type: ignore[return-value]
 
     def add_registration(self, event_id: int, user_id: str, status: str = "ACTIVE") -> Registration:

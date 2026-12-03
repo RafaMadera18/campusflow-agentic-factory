@@ -1,0 +1,15 @@
+{
+  "change_id": "CR-006",
+  "decisions": [
+    {
+      "change_id": "CR-006",
+      "gate": "review",
+      "finding_id": null,
+      "decision": "APPROVED",
+      "reason": "Review sin hallazgos; verificaci\u00f3n PASS (618 tests), Semgrep PASS (backfill). Un import sin usar en tests/product/test_cr006.py lo quit\u00f3 una persona a mano al agotarse los reintentos del Coder; la verificaci\u00f3n se repiti\u00f3 con la f\u00e1brica.",
+      "decided_by": "Carlos Israel Ruz Ruz",
+      "role": "reviewer",
+      "recorded_at": "2026-12-03T17:36:34.873498+00:00"
+    }
+  ]
+}

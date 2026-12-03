@@ -57,9 +57,37 @@ class CampusFlowService:
         if new_capacity <= 0:
             raise InvalidEventError("capacity must be greater than zero")
 
-        return self.repository.update_event(
-            event_id, new_title.strip(), new_capacity
-        )
+        active_count = self.repository.count_registrations(event_id)
+        if new_capacity < active_count:
+            raise InvalidEventError(
+                f"capacity {new_capacity} cannot be lowered "
+                f"below active registrations count {active_count}"
+            )
+
+        with self.repository.connection:
+            updated_event = self.repository.update_event(
+                event_id, new_title.strip(), new_capacity, commit=False
+            )
+            if capacity is not None and capacity > event.capacity:
+                while True:
+                    current_active = self.repository.count_registrations(event_id)
+                    if current_active >= new_capacity:
+                        break
+                    waitlisted = self.repository.list_waitlisted(event_id)
+                    if not waitlisted:
+                        break
+                    to_promote = None
+                    for w in waitlisted:
+                        if w.user_id in self.priority_users:
+                            to_promote = w
+                            break
+                    if to_promote is None:
+                        to_promote = waitlisted[0]
+
+                    self.repository.update_registration_status(
+                        event_id, to_promote.user_id, "ACTIVE", commit=False
+                    )
+            return updated_event
 
     def list_events(self):
         return self.repository.list_events()

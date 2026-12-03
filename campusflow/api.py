@@ -1,3 +1,5 @@
+import os
+
 from fastapi import FastAPI, Header, HTTPException, Response
 from pydantic import BaseModel, Field
 
@@ -14,7 +16,14 @@ from .service import CampusFlowService
 
 app = FastAPI(title="CampusFlow", version="0.1.0")
 repo = SQLiteCampusFlowRepository("campusflow.db")
-service = CampusFlowService(repo)
+
+_admins_env = os.environ.get("CAMPUSFLOW_ADMINS", "")
+_admins = {u.strip() for u in _admins_env.split(",") if u.strip()}
+
+_priority_env = os.environ.get("CAMPUSFLOW_PRIORITY_USERS", "")
+_priority_users = {u.strip() for u in _priority_env.split(",") if u.strip()}
+
+service = CampusFlowService(repo, admins=_admins, priority_users=_priority_users)
 
 
 class EventCreate(BaseModel):
