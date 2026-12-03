@@ -168,6 +168,27 @@ def test_a_stuck_fix_cycle_goes_to_its_own_re_verification(runs_dir, tmp_path):
     assert not (folder / "07-verification.txt").exists()
 
 
+# --- a run cut short before its verification ------------------------------------------------
+
+
+def test_a_run_cut_short_after_the_coder_can_be_continued_with_a_correction(runs_dir, tmp_path):
+    folder = make_run(runs_dir, tmp_path, run_state.CODING_COMPLETE)
+
+    result = fix(runs_dir)
+
+    assert result.status == run_state.VERIFICATION_PASSED == status_of(runs_dir)
+    assert "VERIFICATION: PASS" in (folder / "07-verification.txt").read_text(encoding="utf-8")
+    assert log_of(folder)[0]["verification"] == "PASS"
+
+
+def test_a_red_gate_leaves_the_cut_short_run_where_it_was(runs_dir, tmp_path):
+    make_run(runs_dir, tmp_path, run_state.CODING_COMPLETE)
+
+    result = fix(runs_dir, gate=GATE_FAIL)
+
+    assert result.status == run_state.CODING_COMPLETE == status_of(runs_dir)
+
+
 # --- what it refuses ----------------------------------------------------------------------
 
 
@@ -175,7 +196,6 @@ def test_a_stuck_fix_cycle_goes_to_its_own_re_verification(runs_dir, tmp_path):
     "status",
     [
         run_state.PLAN_APPROVED,
-        run_state.CODING_COMPLETE,
         run_state.VERIFICATION_PASSED,
         run_state.AWAITING_REVIEW_DECISIONS,
         run_state.READY_FOR_HUMAN_MERGE,

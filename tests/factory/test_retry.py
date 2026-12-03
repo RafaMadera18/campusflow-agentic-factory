@@ -1,5 +1,6 @@
 """Tests for the retry/backoff wrapper used around LLM calls (rate limits, busy models)."""
 
+import httpx
 import pytest
 
 from factory_app.retry import call_with_retries
@@ -151,3 +152,63 @@ def test_a_huge_hint_is_capped_so_a_run_never_hangs_for_hours():
     call_with_retries(call, base_delay=2, sleep=sleeps.append)
 
     assert sleeps == [MAX_DELAY]
+
+
+# --- a failed connection is retried like a busy model -------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        httpx.RemoteProtocolError("Server disconnected without sending a response."),
+        httpx.ConnectError("connection refused"),
+        httpx.ReadTimeout("slow"),
+        ConnectionResetError("reset"),
+        TimeoutError("timed out"),
+    ],
+)
+def test_a_failed_connection_is_retried(error):
+    sleeps = []
+    call = flaky(2, error)
+
+    assert call_with_retries(call, sleep=sleeps.append) == "ok"
+    assert call.state["calls"] == 3 and sleeps == [2.0, 4.0]
+
+
+def test_a_connection_error_wrapped_by_another_error_is_still_retried():
+    def wrapped():
+        try:
+            raise httpx.RemoteProtocolError("hung up")
+        except httpx.RemoteProtocolError as error:
+            raise RuntimeError("model call failed") from error
+
+    sleeps = []
+    state = {"calls": 0}
+
+    def call():
+        state["calls"] += 1
+        if state["calls"] == 1:
+            wrapped()
+        return "ok"
+
+    assert call_with_retries(call, sleep=sleeps.append) == "ok" and len(sleeps) == 1
+
+
+def test_a_connection_that_never_comes_back_is_raised_after_the_attempts():
+    error = httpx.RemoteProtocolError("hung up")
+    call = flaky(10, error)
+
+    with pytest.raises(httpx.RemoteProtocolError):
+        call_with_retries(call, max_attempts=3, sleep=lambda seconds: None)
+
+    assert call.state["calls"] == 3
+
+
+@pytest.mark.parametrize("error", [ValueError("bad"), KeyError("x"), RuntimeError("bug")])
+def test_a_bug_of_ours_is_still_not_retried(error):
+    call = flaky(1, error)
+
+    with pytest.raises(type(error)):
+        call_with_retries(call, sleep=lambda seconds: None)
+
+    assert call.state["calls"] == 1
