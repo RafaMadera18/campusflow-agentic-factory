@@ -174,6 +174,15 @@ Additional contract rules enforced in code:
   waits for a decision like any other: accepted, the Coder fixes it, the fix is re-verified and
   the Reviewer agent rechecks it (so the author of the request does not close it). The review
   cannot be approved while it is undecided or its fix is not rechecked.
+- A person can also correct the code of a stuck run by hand. They edit `campusflow/` or `tests/`
+  on the run's branch and record it with
+  `scripts/record_fix.py CR-006 "<what and why>" --by <name> --role tech_lead` (or `reviewer`).
+  Only while the run is `VERIFICATION_FAILED` or `FIX_VERIFICATION_FAILED`. The factory writes
+  who, role, why, the files and a digest of the change in `05b-human-fixes.json` (and `.md`),
+  runs the same Verification Gate as for the Coder (pytest, ruff, the weakened-tests guard) and
+  moves the run to `VERIFICATION_PASSED` (or `FIX_VERIFICATION_PASSED`) only if it is green, so a
+  person cannot skip the gate either. A red result leaves the run stuck and every attempt in the
+  log. No model is called, and the reviewers still judge the diff and never read this evidence.
 - Every decision file has a readable `.md` next to its `.json` (`04-human-plan-approval.md`,
   `10-human-review-decisions.md`...). The JSON is the record the factory reads; the Markdown is
   derived from it each time, because the project lists these artifacts as Markdown.

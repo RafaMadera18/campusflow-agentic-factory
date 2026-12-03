@@ -45,7 +45,7 @@ Set `FACTORY_ALLOW_LIVE=1` in the terminal. `<CR>` is the id of the surprise Cha
 |---|---|
 | `503 UNAVAILABLE` from the model | the factory retries with backoff by itself; if it keeps failing, `preflight --ping` and set another `FACTORY_MODEL` |
 | `429` with "per day" in the message | that model's daily quota is spent: another model has its own quota. Do not use a second key to get around it (the spec forbids it) |
-| The Coder breaks something or cannot fix a red gate | that is the demo of the gate: show `07-verification.txt`, then `amend_plan.py` with guidance; the run resumes where it stopped |
+| The Coder breaks something or cannot fix a red gate | that is the demo of the gate: show `07-verification.txt`, then either `amend_plan.py` with guidance for the agents, or fix it yourself and record it with `record_fix.py` (same gate, recorded with your name) |
 | Reviewers answer `FINDINGS: NONE` but the code breaks a condition | `raise_finding.py`, decide it, fix, re-review (this happened in CR-001) |
 | The Change Request is ambiguous | stop at `AWAITING_CLARIFICATION`; the Product Owner writes the policy. That is a correct result, not a failure |
 | The Change Request asks for something that contradicts the requirements | the Intake should escalate it; if the plan is approved anyway, say so and reject it at the gate |

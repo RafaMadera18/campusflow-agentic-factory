@@ -64,6 +64,8 @@ Also available when a run needs them:
   ambiguous Change Request.
 - `amend_plan.py`: the Tech Lead adds guidance when the Verification Gate stays red.
 - `raise_finding.py`: the reviewer raises a finding the agents missed (`HF-nn`).
+- `record_fix.py`: a person corrected the code of a stuck run by hand; the factory records it and
+  runs the same Verification Gate.
 - `show_context.py`: which files and sections each agent received.
 
 Only these scripts record a human decision, and each one demands who, role and reason.

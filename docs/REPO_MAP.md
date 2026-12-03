@@ -39,6 +39,7 @@
 | `scripts/run_review.py` | CLI for the review and security slice (also the re-review) |
 | `scripts/decide_finding.py` | Record the human decision on one finding |
 | `scripts/raise_finding.py` | Raise a review finding the agents missed (`HF-nn`) |
+| `scripts/record_fix.py` | Record a correction a person made by hand to a stuck run and verify it |
 | `scripts/amend_plan.py` | Record the Tech Lead's guidance on an approved plan of a stuck run |
 | `scripts/run_fix.py` | CLI for the fix slice |
 | `scripts/show_context.py` | Show the context manifest of a run |
