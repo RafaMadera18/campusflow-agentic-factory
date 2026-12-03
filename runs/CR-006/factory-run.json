@@ -1,0 +1,340 @@
+{
+  "change_id": "CR-006",
+  "created_at": "2026-12-02T23:28:37.645131+00:00",
+  "status": "READY_FOR_HUMAN_MERGE",
+  "human_gates": {
+    "product_owner": "NOT_REQUIRED",
+    "tech_lead": "APPROVED",
+    "reviewer": "APPROVED",
+    "release_manager": "APPROVED"
+  },
+  "verification": {
+    "status": "PASS",
+    "tests_passed": 618,
+    "tests_failed": 0,
+    "lint": "PASS"
+  },
+  "review": {
+    "status": "PASS",
+    "must_fix": 0,
+    "should_fix": 0,
+    "open_must_fix": 0
+  },
+  "security": {
+    "status": "PASS",
+    "must_fix": 0,
+    "should_fix": 0,
+    "open_must_fix": 0,
+    "high": 0,
+    "medium": 0
+  },
+  "iterations": 0,
+  "history": [
+    {
+      "at": "2026-12-02T23:28:37.645148+00:00",
+      "to": "INTAKE_PENDING",
+      "note": "run created"
+    },
+    {
+      "at": "2026-12-02T23:28:45.605634+00:00",
+      "to": "INTAKE_COMPLETE",
+      "note": "intake recommends PROCEED"
+    },
+    {
+      "at": "2026-12-02T23:29:47.082579+00:00",
+      "to": "AWAITING_PLAN_APPROVAL",
+      "note": "plan written, waiting for a human"
+    },
+    {
+      "at": "2026-12-02T23:34:51.733260+00:00",
+      "to": "PLAN_APPROVED",
+      "note": "plan gate: APPROVED by Carlos Israel Ruz Ruz (tech_lead)"
+    },
+    {
+      "at": "2026-12-02T23:36:03.236208+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-02T23:38:06.046268+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 1)"
+    },
+    {
+      "at": "2026-12-02T23:38:17.251836+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 2"
+    },
+    {
+      "at": "2026-12-02T23:40:09.658090+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 2)"
+    },
+    {
+      "at": "2026-12-02T23:40:15.832929+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 3"
+    },
+    {
+      "at": "2026-12-02T23:41:29.299175+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 3)"
+    },
+    {
+      "at": "2026-12-02T23:42:25.157063+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "plan amendment by Carlos Israel Ruz Ruz (tech_lead)"
+    },
+    {
+      "at": "2026-12-02T23:42:27.071042+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "resumed: fix batch reset to 0"
+    },
+    {
+      "at": "2026-12-02T23:42:34.580506+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-02T23:44:32.336673+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 1)"
+    },
+    {
+      "at": "2026-12-02T23:44:38.843626+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 2"
+    },
+    {
+      "at": "2026-12-02T23:46:33.139067+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 2)"
+    },
+    {
+      "at": "2026-12-02T23:46:36.334937+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 3"
+    },
+    {
+      "at": "2026-12-03T16:30:01.666121+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "resumed: the Coder had already finished; continuing"
+    },
+    {
+      "at": "2026-12-03T16:34:00.757251+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "resumed: the Coder had already finished; continuing"
+    },
+    {
+      "at": "2026-12-03T16:40:11.322569+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 3)"
+    },
+    {
+      "at": "2026-12-03T16:52:07.570899+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "resumed: fix batch reset to 0"
+    },
+    {
+      "at": "2026-12-03T16:52:27.795898+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-03T17:27:04.900270+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "resumed: the Coder had already finished; continuing"
+    },
+    {
+      "at": "2026-12-03T17:29:03.134376+00:00",
+      "to": "VERIFICATION_PASSED",
+      "note": "deterministic verification passed"
+    },
+    {
+      "at": "2026-12-03T17:30:16.013930+00:00",
+      "to": "AWAITING_REVIEW_DECISIONS",
+      "note": "independent review round 1 done: 0 finding(s) await a human"
+    },
+    {
+      "at": "2026-12-03T17:36:34.883522+00:00",
+      "to": "READY_TO_CONSOLIDATE",
+      "note": "review gate: APPROVED by Carlos Israel Ruz Ruz (reviewer)"
+    },
+    {
+      "at": "2026-12-03T17:36:36.793609+00:00",
+      "to": "AWAITING_RELEASE_DECISION",
+      "note": "evidence consolidated (recommendation: READY), waiting for a release decision"
+    },
+    {
+      "at": "2026-12-03T17:37:10.648449+00:00",
+      "to": "READY_FOR_HUMAN_MERGE",
+      "note": "release gate: APPROVED by Carlos Israel Ruz Ruz (release_manager)"
+    }
+  ],
+  "review_round": 1,
+  "requirements": "NOT_REQUIRED",
+  "plan": "APPROVED",
+  "implementation": "COMPLETE",
+  "test_analysis": "COMPLETE",
+  "evidence": {
+    "status": "CONSOLIDATED",
+    "summary": "14-evidence-summary.md",
+    "traceability": "traceability.md",
+    "run_summary": "factory-run.json"
+  },
+  "timing": {
+    "approximate": true,
+    "started_at": "2026-12-02T23:28:37.645148+00:00",
+    "last_event_at": "2026-12-03T17:37:10.648449+00:00",
+    "elapsed_seconds": 65313,
+    "automatic_seconds": 64540,
+    "human_seconds": 773
+  },
+  "traceability": {
+    "change_id": "CR-006",
+    "acceptance_criteria": [
+      {
+        "id": "AC-CR006.1",
+        "text": "when the capacity of an event is raised, waitlisted users are promoted until the",
+        "tasks": [
+          "TASK-01"
+        ],
+        "code": [
+          "campusflow/service.py"
+        ],
+        "tests": [
+          "tests/product/test_cr006.py::test_ac_cr006_1_raising_capacity_promotes_waitlisted_users",
+          "tests/product/test_cr006.py::test_ac_cr006_1_arrival_order_fifo_when_no_priority"
+        ],
+        "findings": []
+      },
+      {
+        "id": "AC-CR006.2",
+        "text": "the capacity of an event cannot be lowered below its number of active",
+        "tasks": [
+          "TASK-01"
+        ],
+        "code": [
+          "campusflow/service.py"
+        ],
+        "tests": [
+          "tests/product/test_cr006.py::test_ac_cr006_2_lowering_capacity_below_active_registrations_is_rejected"
+        ],
+        "findings": []
+      },
+      {
+        "id": "AC-CR006.3",
+        "text": "the administrators and the priority users are read from the environment when the",
+        "tasks": [
+          "TASK-02"
+        ],
+        "code": [
+          "campusflow/api.py"
+        ],
+        "tests": [
+          "tests/product/test_cr006.py::test_ac_cr006_3_environment_variables_admins_and_priority_users"
+        ],
+        "findings": []
+      },
+      {
+        "id": "AC-CR006.4",
+        "text": "the promotion of AC-CR006.1 and the capacity change happen together or not at all.",
+        "tasks": [
+          "TASK-01"
+        ],
+        "code": [
+          "campusflow/service.py"
+        ],
+        "tests": [
+          "tests/product/test_cr006.py::test_ac_cr006_4_atomic_capacity_raise_and_promotion"
+        ],
+        "findings": []
+      },
+      {
+        "id": "AC-CR006.5",
+        "text": "automated tests exist and the behavior of CR-001 to CR-005 does not regress.",
+        "tasks": [
+          "TASK-03"
+        ],
+        "code": [],
+        "tests": [
+          "tests/product/test_cr006.py::test_ac_cr006_5_regression_cr001_to_cr005"
+        ],
+        "findings": []
+      }
+    ],
+    "uncovered_acceptance_criteria": [],
+    "tasks": [
+      {
+        "id": "TASK-01",
+        "description": "Implement capacity modification logic with atomic waitlisted promotions and capacity-lowering validation",
+        "acceptance_criteria": [
+          "AC-CR006.1",
+          "AC-CR006.2",
+          "AC-CR006.4"
+        ],
+        "declared_files": [
+          "campusflow/service.py",
+          "campusflow/errors.py"
+        ],
+        "changed_files": [
+          "campusflow/service.py"
+        ]
+      },
+      {
+        "id": "TASK-02",
+        "description": "Read CAMPUSFLOW_ADMINS and CAMPUSFLOW_PRIORITY_USERS from environment variables at application startup",
+        "acceptance_criteria": [
+          "AC-CR006.3"
+        ],
+        "declared_files": [
+          "campusflow/api.py"
+        ],
+        "changed_files": [
+          "campusflow/api.py"
+        ]
+      },
+      {
+        "id": "TASK-03",
+        "description": "Add comprehensive product test suite for CR-006 and verify no regression across CR-001 to CR-005",
+        "acceptance_criteria": [
+          "AC-CR006.5"
+        ],
+        "declared_files": [
+          "tests/product/test_cr006.py"
+        ],
+        "changed_files": [
+          "tests/product/test_cr006.py"
+        ]
+      }
+    ],
+    "task_problems": [],
+    "tech_lead_scope": [
+      "campusflow/repository.py"
+    ],
+    "unplanned_files": [],
+    "changed_files": {
+      "product": [
+        "campusflow/api.py",
+        "campusflow/repository.py",
+        "campusflow/service.py"
+      ],
+      "tests": [
+        "tests/product/test_cr006.py"
+      ]
+    },
+    "findings": [],
+    "scanners": {
+      "semgrep": "SKIPPED",
+      "pip-audit": "PASS",
+      "secret-scan": "PASS"
+    }
+  },
+  "recommendation": {
+    "recommendation": "READY",
+    "blockers": [],
+    "caveats": [
+      "scanner semgrep was SKIPPED: that check gave no evidence"
+    ]
+  }
+}

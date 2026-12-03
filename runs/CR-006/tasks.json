@@ -1,0 +1,38 @@
+{
+  "tasks": [
+    {
+      "id": "TASK-01",
+      "acceptance_criteria": [
+        "AC-CR006.1",
+        "AC-CR006.2",
+        "AC-CR006.4"
+      ],
+      "files": [
+        "campusflow/service.py",
+        "campusflow/errors.py"
+      ],
+      "description": "Implement capacity modification logic with atomic waitlisted promotions and capacity-lowering validation"
+    },
+    {
+      "id": "TASK-02",
+      "acceptance_criteria": [
+        "AC-CR006.3"
+      ],
+      "files": [
+        "campusflow/api.py"
+      ],
+      "description": "Read CAMPUSFLOW_ADMINS and CAMPUSFLOW_PRIORITY_USERS from environment variables at application startup"
+    },
+    {
+      "id": "TASK-03",
+      "acceptance_criteria": [
+        "AC-CR006.5"
+      ],
+      "files": [
+        "tests/product/test_cr006.py"
+      ],
+      "description": "Add comprehensive product test suite for CR-006 and verify no regression across CR-001 to CR-005"
+    }
+  ],
+  "problems": []
+}

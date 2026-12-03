@@ -1,0 +1,3 @@
+SCANNER: SKIPPED
+Tool: semgrep
+Reason: docker is installed but not running

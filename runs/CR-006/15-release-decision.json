@@ -1,0 +1,9 @@
+{
+  "change_id": "CR-006",
+  "gate": "release",
+  "decision": "APPROVED",
+  "reason": "Release aprobado: 5 AC cubiertos, verificaci\u00f3n PASS (618 tests), review y security sin hallazgos, Semgrep PASS (backfill). Seguimiento: un import sin usar se quit\u00f3 a mano porque el run qued\u00f3 interrumpido tras agotarse los reintentos del Coder; la verificaci\u00f3n se repiti\u00f3 con la f\u00e1brica.",
+  "decided_by": "Carlos Israel Ruz Ruz",
+  "role": "release_manager",
+  "recorded_at": "2026-12-03T17:37:10.641030+00:00"
+}

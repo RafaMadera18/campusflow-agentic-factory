@@ -1,0 +1,36 @@
+BACKFILL: this scan was made after the run, not during its review.
+Commit: 6feedfcc235469816a6507414208977f9ec2b6cd
+Made at: 2026-12-03T17:39:06.950871+00:00
+Covers: the final state of campusflow/, factory_app/ and scripts/ at that commit, which includes the changes of later runs.
+The original 07a-semgrep.txt of the run is kept as it was.
+
+SCANNER: PASS
+Tool: semgrep
+Via: docker image semgrep/semgrep, repository mounted read-only
+Exit code: 0
+
+{"version":"1.187.0","results":[],"errors":[],"paths":{"scanned":["campusflow/__init__.py","campusflow/api.py","campusflow/domain.py","campusflow/errors.py","campusflow/repository.py","campusflow/service.py","factory_app/__init__.py","factory_app/adk_runtime.py","factory_app/agent.py","factory_app/agents.py","factory_app/cassette.py","factory_app/coding_runner.py","factory_app/context_manifest.py","factory_app/dashboard.py","factory_app/deterministic_findings.py","factory_app/evals.py","factory_app/evidence_runner.py","factory_app/findings.py","factory_app/fix_runner.py","factory_app/human_fix_runner.py","factory_app/judge.py","factory_app/planning_runner.py","factory_app/preflight.py","factory_app/prompts.py","factory_app/ratelimit.py","factory_app/retry.py","factory_app/review_runner.py","factory_app/run_state.py","factory_app/runner_common.py","factory_app/tasks.py","factory_app/tools.py","factory_app/traceability.py","factory_app/verification.py","factory_app/weakening_guard.py","factory_app/workflows.py","scripts/amend_plan.py","scripts/approve_gate.py","scripts/backfill_semgrep.py","scripts/build_dashboard.py","scripts/compare_evals.py","scripts/consolidate_evidence.py","scripts/decide_finding.py","scripts/grade_traces.py","scripts/preflight.py","scripts/raise_finding.py","scripts/record_fix.py","scripts/refresh_run_summary.py","scripts/run_coding.py","scripts/run_evals.py","scripts/run_fix.py","scripts/run_planning.py","scripts/run_review.py","scripts/scan_secrets.py","scripts/show_context.py","scripts/show_run.py","scripts/start_run.py","scripts/verify_repo.py"]},"time":{"rules":[],"rules_parse_time":0.23249292373657227,"profiling_times":{"config_time":0.5411734580993652,"core_time":106.525310754776,"ignores_time":0.00033855438232421875,"total_time":107.1087327003479},"parsing_time":{"total_time":1.4606013298034668,"per_file_time":{"mean":0.004295886264127843,"std_dev":0.00011509010311975018},"very_slow_stats":{"time_ratio":0.0,"count_ratio":0.0},"very_slow_files":[]},"scanning_time":{"total_time":7.684162616729736,"per_file_time":{"mean":0.13480987046894274,"std_dev":0.02806465338081018},"very_slow_stats":{"time_ratio":0.0,"count_ratio":0.0},"very_slow_files":[]},"matching_time":{"total_time":3.598322629928589,"per_file_and_rule_time":{"mean":0.010583301852731142,"std_dev":0.0007662810009252338},"very_slow_stats":{"time_ratio":0.30211180298717394,"count_ratio":0.01764705882352941},"very_slow_rules_on_files":[{"fpath":"scripts/grade_traces.py","rule_id":"python.lang.security.audit.insecure-transport.requests.request-with-http.request-with-http","time":0.12777400016784668},{"fpath":"factory_app/agents.py","rule_id":"python.lang.security.audit.insecure-transport.requests.request-with-http.request-with-http","time":0.13219690322875977},{"fpath":"scripts/preflight.py","rule_id":"python.lang.security.audit.insecure-transport.requests.request-with-http.request-with-http","time":0.14575886726379395},{"fpath":"factory_app/review_runner.py","rule_id":"python.django.security.injection.command.subprocess-injection.subprocess-injection","time":0.17403507232666016},{"fpath":"factory_app/evals.py","rule_id":"python.django.security.injection.command.subprocess-injection.subprocess-injection","time":0.2064378261566162},{"fpath":"factory_app/tools.py","rule_id":"python.lang.security.audit.insecure-transport.requests.request-with-http.request-with-http","time":0.30089306831359863}]},"tainting_time":{"total_time":0.9554562568664551,"per_def_and_rule_time":{"mean":0.0006035731249946018,"std_dev":1.5029473448309885e-06},"very_slow_stats":{"time_ratio":0.0,"count_ratio":0.0},"very_slow_rules_on_defs":[]},"fixpoint_timeouts":[],"prefiltering":{"project_level_time":0.0,"file_level_time":0.0,"rules_with_project_prefilters_ratio":0.0,"rules_with_file_prefilters_ratio":0.9933774834437086,"rules_selected_ratio":0.03950273033577321,"rules_matched_ratio":0.03950273033577321},"targets":[],"total_bytes":0,"max_memory_bytes":520659136},"engine_requested":"OSS","skipped_rules":[],"profiling_results":[]}
+               
+               
+┌─────────────┐
+│ Scan Status │
+└─────────────┘
+  Scanning 57 files tracked by git with 151 Code rules:
+  Scanning 57 files with 151 python rules.
+                
+                
+┌──────────────┐
+│ Scan Summary │
+└──────────────┘
+✅ Scan completed successfully.
+ • Findings: 0 (0 blocking)
+ • Rules run: 151
+ • Targets scanned: 57
+ • Parsed lines: ~100.0%
+ • Scan was limited to files tracked by git
+ • For a detailed list of skipped files and lines, run semgrep with the --verbose flag
+Ran 151 rules on 57 files: 0 findings.
+(need more rules? `semgrep login` for additional free Semgrep Registry rules)
+
+If Semgrep missed a finding, please send us feedback to let us know!
+See https://semgrep.dev/docs/reporting-false-negatives/

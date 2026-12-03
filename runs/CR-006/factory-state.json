@@ -1,0 +1,158 @@
+{
+  "change_id": "CR-006",
+  "created_at": "2026-12-02T23:28:37.645131+00:00",
+  "status": "READY_FOR_HUMAN_MERGE",
+  "human_gates": {
+    "requirements": "PENDING",
+    "plan": "APPROVED",
+    "review": "APPROVED",
+    "release": "APPROVED"
+  },
+  "verification": "PASS",
+  "review": "NOT_RUN",
+  "security": "NOT_RUN",
+  "iterations": 0,
+  "history": [
+    {
+      "at": "2026-12-02T23:28:37.645148+00:00",
+      "to": "INTAKE_PENDING",
+      "note": "run created"
+    },
+    {
+      "at": "2026-12-02T23:28:45.605634+00:00",
+      "to": "INTAKE_COMPLETE",
+      "note": "intake recommends PROCEED"
+    },
+    {
+      "at": "2026-12-02T23:29:47.082579+00:00",
+      "to": "AWAITING_PLAN_APPROVAL",
+      "note": "plan written, waiting for a human"
+    },
+    {
+      "at": "2026-12-02T23:34:51.733260+00:00",
+      "to": "PLAN_APPROVED",
+      "note": "plan gate: APPROVED by Carlos Israel Ruz Ruz (tech_lead)"
+    },
+    {
+      "at": "2026-12-02T23:36:03.236208+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-02T23:38:06.046268+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 1)"
+    },
+    {
+      "at": "2026-12-02T23:38:17.251836+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 2"
+    },
+    {
+      "at": "2026-12-02T23:40:09.658090+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 2)"
+    },
+    {
+      "at": "2026-12-02T23:40:15.832929+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 3"
+    },
+    {
+      "at": "2026-12-02T23:41:29.299175+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 3)"
+    },
+    {
+      "at": "2026-12-02T23:42:25.157063+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "plan amendment by Carlos Israel Ruz Ruz (tech_lead)"
+    },
+    {
+      "at": "2026-12-02T23:42:27.071042+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "resumed: fix batch reset to 0"
+    },
+    {
+      "at": "2026-12-02T23:42:34.580506+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-02T23:44:32.336673+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 1)"
+    },
+    {
+      "at": "2026-12-02T23:44:38.843626+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 2"
+    },
+    {
+      "at": "2026-12-02T23:46:33.139067+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 2)"
+    },
+    {
+      "at": "2026-12-02T23:46:36.334937+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 3"
+    },
+    {
+      "at": "2026-12-03T16:30:01.666121+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "resumed: the Coder had already finished; continuing"
+    },
+    {
+      "at": "2026-12-03T16:34:00.757251+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "resumed: the Coder had already finished; continuing"
+    },
+    {
+      "at": "2026-12-03T16:40:11.322569+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "verification failed (fix 3)"
+    },
+    {
+      "at": "2026-12-03T16:52:07.570899+00:00",
+      "to": "VERIFICATION_FAILED",
+      "note": "resumed: fix batch reset to 0"
+    },
+    {
+      "at": "2026-12-03T16:52:27.795898+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "coder iteration 1"
+    },
+    {
+      "at": "2026-12-03T17:27:04.900270+00:00",
+      "to": "CODING_COMPLETE",
+      "note": "resumed: the Coder had already finished; continuing"
+    },
+    {
+      "at": "2026-12-03T17:29:03.134376+00:00",
+      "to": "VERIFICATION_PASSED",
+      "note": "deterministic verification passed"
+    },
+    {
+      "at": "2026-12-03T17:30:16.013930+00:00",
+      "to": "AWAITING_REVIEW_DECISIONS",
+      "note": "independent review round 1 done: 0 finding(s) await a human"
+    },
+    {
+      "at": "2026-12-03T17:36:34.883522+00:00",
+      "to": "READY_TO_CONSOLIDATE",
+      "note": "review gate: APPROVED by Carlos Israel Ruz Ruz (reviewer)"
+    },
+    {
+      "at": "2026-12-03T17:36:36.793609+00:00",
+      "to": "AWAITING_RELEASE_DECISION",
+      "note": "evidence consolidated (recommendation: READY), waiting for a release decision"
+    },
+    {
+      "at": "2026-12-03T17:37:10.648449+00:00",
+      "to": "READY_FOR_HUMAN_MERGE",
+      "note": "release gate: APPROVED by Carlos Israel Ruz Ruz (release_manager)"
+    }
+  ],
+  "review_round": 1
+}
