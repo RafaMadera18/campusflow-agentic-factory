@@ -511,6 +511,7 @@ DECISION_TITLES = {
     "02-human-requirement-decision": "Human decision on the requirements (Product Owner)",
     "04-human-plan-approval": "Human decision on the plan (Tech Lead)",
     "04b-plan-amendments": "Amendments of the Tech Lead to the approved plan",
+    "05b-human-fixes": "Corrections made by hand to a stuck run",
     "10-human-review-decisions": "Human decisions of the review (Reviewer)",
     "15-release-decision": "Human decision on the release (Release Manager)",
 }
@@ -549,7 +550,7 @@ def _entry_heading(entry: dict) -> str:
 
 
 HUMAN_NOTE = re.compile(
-    r"^(\w+ gate: \w+|finding \S+: \w+|finding \S+ raised|plan amendment) by "
+    r"^(\w+ gate: \w+|finding \S+: \w+|finding \S+ raised|plan amendment|human fix) by "
 )
 
 

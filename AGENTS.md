@@ -67,9 +67,10 @@ INTAKE_PENDING -> AWAITING_CLARIFICATION | INTAKE_COMPLETE -> AWAITING_PLAN_APPR
 | `release_manager` | `release` | `APPROVED`, `REJECTED` (`NOT_READY`), `MODIFIED`, `DEFERRED` | `15-release-decision.json` |
 
 Only `scripts/approve_gate.py`, `scripts/decide_finding.py`, `scripts/raise_finding.py` (a finding
-the agents missed, `HF-nn`) and `scripts/amend_plan.py` (guidance
-on an approved plan when a run is stuck, `04b-plan-amendments.json`) record a decision (person,
-role and reason are mandatory).
+the agents missed, `HF-nn`), `scripts/amend_plan.py` (guidance
+on an approved plan when a run is stuck, `04b-plan-amendments.json`) and `scripts/record_fix.py`
+(a correction made by hand to a stuck run, verified by the same gate, `05b-human-fixes.json`)
+record a decision (person, role and reason are mandatory).
 Agents never approve, and a stage refuses to start until its gate is `APPROVED`.
 
 ## Agent contracts

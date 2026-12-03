@@ -29,6 +29,7 @@ DECISION_FILES = (
     "02-human-requirement-decision.json",
     "04-human-plan-approval.json",
     "04b-plan-amendments.json",
+    "05b-human-fixes.json",
     "10-human-review-decisions.json",
     "15-release-decision.json",
 )
